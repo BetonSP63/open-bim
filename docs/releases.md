@@ -1,5 +1,10 @@
 # Releases
 
+## 0.2.11 — development
+
+Not a packaged GitHub Release. Adds shared-folder collaboration to the
+desktop app, including offline local copies and revision updates.
+
 ## 0.2.10 — development
 
 Not a packaged GitHub Release. Adds DWG AutoCAD 2004 (AC1018) export from
