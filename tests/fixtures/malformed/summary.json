@@ -6,10 +6,10 @@
     "rejected": 1136
   },
   "ifc": {
-    "accepted": 59,
+    "accepted": 61,
     "inputs": 1200,
     "panics": 0,
-    "rejected": 1141
+    "rejected": 1139
   },
   "project": {
     "accepted": 1,
