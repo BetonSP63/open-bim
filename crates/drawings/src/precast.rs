@@ -37,7 +37,7 @@ pub(crate) fn specification(
         .map_err(|error| error.to_string())?
         .into_iter()
         .map(|row| {
-            let note = row.note();
+            let note = format!("{}\nБез массы арматурных стержней", row.note());
             tables::Row::Cells(vec![
                 row.mark,
                 row.designation,

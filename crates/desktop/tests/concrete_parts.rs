@@ -494,3 +494,126 @@ fn precast_scheme_from_command_registry() {
     ));
     assert_eq!(open_bim_drawings::set_mark(&drawing.kind), "КЖ");
 }
+
+#[test]
+fn kzh_set_from_opening_precast_unit_and_two_pour_zones() {
+    use open_bim_desktop::interaction::rebar;
+    use open_bim_drawings::{Status, generate, sheet_number, status};
+    use open_bim_model::{
+        DrawingKind,
+        concrete::{MeshLayer, SlabRebarType},
+    };
+    let mut b = bench();
+    let mut slab = |dx: f64| {
+        b.execute(Cmd::ConcreteSlab);
+        for [x, y] in [[0., 0.], [6000., 0.], [6000., 6000.], [0., 6000.]] {
+            b.pick(DVec3::new(x + dx, y, 3000.));
+        }
+        let r = b.execute(Cmd::FinishPicks);
+        commit(&mut b, r)[0]
+    };
+    let mono = slab(0.);
+    let precast = slab(8000.);
+    b.editor.selected = [precast].into();
+    let r = b.execute(Cmd::PrecastUnit);
+    commit(&mut b, r);
+    b.editor.selected = [mono].into();
+    b.execute(Cmd::ConcreteOpening);
+    for [x, y] in [
+        [1000., 1000.],
+        [2000., 1000.],
+        [2000., 2000.],
+        [1000., 2000.],
+    ] {
+        b.pick(DVec3::new(x, y, 3000.));
+    }
+    let r = b.execute(Cmd::FinishPicks);
+    commit(&mut b, r);
+    b.execute(Cmd::PourBreak);
+    b.pick(DVec3::new(3000., -1000., 0.));
+    let r = b.pick(DVec3::new(3000., 7000., 0.));
+    commit(&mut b, r);
+    let r = b.execute(Cmd::CalculatePours);
+    commit(&mut b, r);
+    let mut ty = SlabRebarType::new("kzh-set", "Перекрытие");
+    ty.bottom = Some(MeshLayer::new(12., 200., 0.));
+    ty.top = Some(MeshLayer::new(12., 200., 0.));
+    ty.cut_openings = true;
+    let cmd = rebar::save_slab_type(b.editor.document.project(), ty).unwrap();
+    b.editor.commit("Тип плиты", &cmd).unwrap();
+    let cmd = rebar::reinforce(b.editor.document.project(), &[mono], "kzh-set").unwrap();
+    b.editor.commit("Раскладка", &cmd).unwrap();
+
+    b.editor.selected = [mono].into();
+    b.execute(Cmd::RebarDrawing);
+    b.execute(Cmd::PrecastDrawing);
+    b.execute(Cmd::GeneralData);
+    let p = b.editor.document.project();
+    let od = p
+        .drawings
+        .values()
+        .find(|d| matches!(&d.kind, DrawingKind::GeneralData { mark } if mark == "КЖ"))
+        .expect("Общие данные КЖ");
+    assert_eq!(sheet_number(p, od).1, 1);
+    assert_eq!(sheet_number(p, od).2, 3);
+    assert_eq!(status(p, od), Status::UpToDate);
+    let zones = p.pour_zones();
+    assert_eq!(zones.len(), 2);
+    assert!(
+        zones
+            .iter()
+            .all(|z| z.pieces.iter().all(|part| part.part == mono))
+    );
+    let volumes: Vec<_> = zones.iter().map(|z| z.volume_m3).collect();
+    assert!((volumes[0] - 3.4).abs() < 1e-3, "{volumes:?}");
+    assert!((volumes[1] - 3.6).abs() < 1e-3, "{volumes:?}");
+    let tables = open_bim_drawings::general_data::elements(p, od).unwrap();
+    let sheet_list = &tables[0];
+    assert_eq!(
+        sheet_list.title.as_deref(),
+        Some("Ведомость рабочих чертежей основного комплекта")
+    );
+    let mut expected = vec![(1, od.title.as_str())];
+    expected.extend(
+        p.drawings
+            .values()
+            .filter(|d| d.id != od.id)
+            .map(|d| (sheet_number(p, d).1, d.title.as_str())),
+    );
+    expected.sort_unstable();
+    assert_eq!(
+        expected.iter().map(|(num, _)| *num).collect::<Vec<_>>(),
+        [1, 2, 3]
+    );
+    assert_eq!(sheet_list.rows.len(), expected.len());
+    for (row, (num, title)) in sheet_list.rows.iter().zip(expected) {
+        let open_bim_drawings::tables::Row::Cells(cells) = row else {
+            panic!("expected sheet row");
+        };
+        assert_eq!(cells[0], num.to_string());
+        assert_eq!(cells[1], title);
+    }
+    let sheet = generate(p, od).unwrap();
+    for label in [
+        "Спецификация сборных элементов",
+        "Ведомость расхода стали на комплект КЖ",
+        "Ведомость объёмов бетона по захваткам",
+        "3,400",
+        "3,600",
+        "7,000",
+    ] {
+        assert!(sheet.labels.iter().any(|l| l.text == label), "{label}");
+    }
+    let mut removed = p.clone();
+    let id = removed
+        .drawings
+        .values()
+        .find(|d| matches!(d.kind, DrawingKind::PrecastLayout { .. }))
+        .unwrap()
+        .id;
+    removed.drawings.remove(&id);
+    assert!(matches!(status(&removed, od), Status::Outdated { .. }));
+    let refreshed = open_bim_drawings::updated(&removed, od);
+    assert_eq!(status(&removed, &refreshed), Status::UpToDate);
+    assert!(matches!(status(p, &refreshed), Status::Outdated { .. }));
+}

@@ -5,8 +5,8 @@
 «Требование» — краткий пересказ, номера пунктов — по стандарту.
 
 Open BIM выпускает **рабочую документацию** металлических конструкций: основной
-комплект КМ (схемы расположения, спецификация металлопроката) и чертежи КМД
-(сборки, детали), в бумажной форме (PDF/DXF для печати) и в виде электронных
+комплект КМ (схемы расположения, спецификация металлопроката), чертежи КМД
+(сборки, детали) и комплект КЖ, в бумажной форме (PDF/DXF для печати) и в виде электронных
 документов, а также информационную модель (.obim, IFC4). Разделы проектной
 документации (ПД) не выпускаются.
 
@@ -86,11 +86,11 @@ Open BIM выпускает **рабочую документацию** мета
 | 4.2.9 | Документ о составе всей РД — по договору и стандарту организации | поле/процедура — ведомость основных комплектов (4.3.4) | 12 | gost_tables::general_data_lists_every_sheet_with_continuous_numbers (ведомость основных комплектов) |
 | 4.2.10 | Когда РД не требуется | не применяется — правовое условие | — | — |
 | 4.3 | Заголовок «Общие данные по рабочим чертежам» | справочно | — | — |
-| 4.3.1 | На первых листах комплекта — общие данные: ведомости и общие указания | применяется — лист «Общие данные» первый в комплекте; элементы сверху вниз, слева направо, с заголовками, без нумерации | 12 | gost_tables::general_data_lists_every_sheet_with_continuous_numbers; tests/gost/specifications/check.txt; tests/gost/specifications/native/01-general-data-km.png |
-| 4.3.2 | Ведомость рабочих чертежей — последовательный перечень листов | применяется | 12 | gost_tables::general_data_lists_every_sheet_with_continuous_numbers; tests/gost/specifications/check.txt |
-| 4.3.3 | Ведомость ссылочных и прилагаемых документов по двум разделам с подчёркнутыми заголовками | применяется — разделы с подчёркнутыми заголовками; раздел «Прилагаемые документы» не выводится, пока таких документов нет | 12 | gost_tables::general_data_lists_every_sheet_with_continuous_numbers |
-| 4.3.4 | Ведомость основных комплектов — на общих данных одного из комплектов | применяется — на общих данных КМ, когда есть комплекты КМ и КМД | 12 | gost_tables::general_data_lists_every_sheet_with_continuous_numbers |
-| 4.3.5 | Содержание общих указаний (основание, отметка нуля, условия и т. п.) | применяется — пункты пользователя из «Сведений о документе», затем пункты программы (масса, марки стали, сварка, единицы) | 12 | gost_tables::general_data_lists_every_sheet_with_continuous_numbers; tests/gost/specifications/native/01-general-data-km.png |
+| 4.3.1 | На первых листах комплекта — общие данные: ведомости и общие указания | применяется — лист «Общие данные» первый в комплекте; элементы сверху вниз, слева направо, с заголовками, без нумерации | 12 | gost_tables::general_data_lists_every_sheet_with_continuous_numbers; tests/gost/specifications/check.txt; tests/gost/specifications/native/01-general-data-km.png; concrete_parts::kzh_set_from_opening_precast_unit_and_two_pour_zones |
+| 4.3.2 | Ведомость рабочих чертежей — последовательный перечень листов | применяется | 12 | gost_tables::general_data_lists_every_sheet_with_continuous_numbers; tests/gost/specifications/check.txt; concrete_parts::kzh_set_from_opening_precast_unit_and_two_pour_zones |
+| 4.3.3 | Ведомость ссылочных и прилагаемых документов по двум разделам с подчёркнутыми заголовками | применяется — разделы с подчёркнутыми заголовками; раздел «Прилагаемые документы» не выводится, пока таких документов нет | 12 | gost_tables::general_data_lists_every_sheet_with_continuous_numbers; concrete_parts::kzh_set_from_opening_precast_unit_and_two_pour_zones |
+| 4.3.4 | Ведомость основных комплектов — на общих данных одного из комплектов | применяется — на общих данных КМ, а при его отсутствии — КЖ, если в модели несколько комплектов | 12 | gost_tables::general_data_lists_every_sheet_with_continuous_numbers |
+| 4.3.5 | Содержание общих указаний (основание, отметка нуля, условия и т. п.) | применяется — пункты пользователя из «Сведений о документе», затем пункты программы (масса, марки стали, сварка, единицы) | 12 | gost_tables::general_data_lists_every_sheet_with_continuous_numbers; tests/gost/specifications/native/01-general-data-km.png; concrete_parts::kzh_set_from_opening_precast_unit_and_two_pour_zones |
 | 5.1 | Заголовок «Общие положения» | справочно | — | — |
 | 5.1.1 | Руководствоваться стандартами СПДС и ЕСКД (перечень — приложение Г) | применяется | 5 | docs/gost/applicable-standards.md |
 | 5.1.2 | Документацию выполняют автоматизированно: бумага, ДЭ и/или ИМОС | применяется — PDF/DXF, электронный комплект, .obim и IFC4 | 13 | tests/gost/release/check.txt; gost_release::package_for_the_independent_check |
@@ -211,11 +211,11 @@ Open BIM выпускает **рабочую документацию** мета
 | 8.2 | Заголовок «Комплектование электронной документации» | справочно | — | — |
 | 8.2.1 | ДЭ комплектуют в ПДЭ: папка или zip, наименование по обозначению | применяется | 13 | gost_release::package_for_the_independent_check; tests/gost/release/native/06-package.png |
 | 8.2.2 | ПДЭ: реквизитная часть и содержательная часть | применяется | 13 | tests/gost/release/check.txt |
-| 8.2.3 | Реквизитная часть — файл info.xml со структурой и атрибутами | применяется | 13 | tests/gost/release/check.txt (info.xml) |
+| 8.2.3 | Реквизитная часть — файл info.xml со структурой и атрибутами | применяется | 13 | tests/gost/release/check.txt (info.xml); gost_release::kzh_package_exports_pdf_and_info_xml |
 | 8.2.4 | Каждый документ ПДЭ имеет GUID | применяется | 13 | tests/gost/release/check.txt (GUID) |
-| 8.2.5 | Состав папок соответствует составу документации, по папке на комплект | применяется | 13 | gost_release::package_for_the_independent_check (папки КМ, КМД) |
+| 8.2.5 | Состав папок соответствует составу документации, по папке на комплект | применяется | 13 | gost_release::package_for_the_independent_check (папки КМ, КМД); gost_release::kzh_package_exports_pdf_and_info_xml |
 | 8.2.6 | Бумажная редакция ПД с копией УЛ | не применяется — ПД не выпускается | — | — |
-| 8.2.7 | Имена файлов — обозначение, номер листа, наименование | применяется | 13 | gost_release::package_for_the_independent_check |
+| 8.2.7 | Имена файлов — обозначение, номер листа, наименование | применяется | 13 | gost_release::package_for_the_independent_check; gost_release::kzh_package_exports_pdf_and_info_xml |
 | 8.2.8 | ДЭ подписывают ЭП | поле/процедура — ЭП ставится внешними средствами; программа формирует УЛ (8.2.9) | 13 | — |
 | 8.2.9 | Вместо ЭП допускается УЛ по форме 15 | применяется | 13 | tests/gost/release/check.txt |
 | 8.2.10 | Бумажное комплектование ЭД с копией УЛ | поле/процедура — УЛ печатается из пакета | 13 | — |

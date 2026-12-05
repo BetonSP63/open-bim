@@ -16,8 +16,8 @@ pub use area::{area_host, host_cover, install_slab, install_wall, model_checks, 
 pub use cage::install_cage;
 pub use schedule::{
     BarPlace, BendLeg, DetailRow, SegmentLen, ShapeSketch, SketchMark, SteelRow, SteelSchedule,
-    bar_places, bend_legs, column_letters, detail_schedule, mandrel_diameter, shape_sketch,
-    steel_schedule, write_positions, zone_marks,
+    bar_places, bend_legs, column_letters, detail_schedule, detail_schedule_for_hosts,
+    mandrel_diameter, shape_sketch, steel_schedule, write_positions, zone_marks,
 };
 pub use shape::{builtin_shapes, instantiate, resolve_shape, shape_known};
 pub use starter::{install_starter, lap_length};

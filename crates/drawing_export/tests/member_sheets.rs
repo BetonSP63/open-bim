@@ -402,3 +402,125 @@ fn wall_sheet_shows_both_meshes_and_opening_sections() {
     let pdf = pdf::render(std::slice::from_ref(&sheet), "КЖ-3").unwrap();
     assert!(pdf.starts_with(b"%PDF"));
 }
+
+#[test]
+fn kzh_set_steel_matches_the_slab_beam_and_wall_schedules() {
+    use open_bim_drawings::{general_data, general_data_drawing, tables::Row};
+    use open_bim_model::concrete::{MeshLayer, SlabRebarType};
+    let (mut p, beam) = beam();
+    let (wall_model, source_wall) = wall();
+    let wall = ObjectId(50);
+    let wall_profile = ObjectId(51);
+    let mut profile = wall_model.profiles[&ObjectId(2)].clone();
+    profile.id = wall_profile;
+    p.profiles.insert(wall_profile, profile);
+    let mut element = wall_model.elements[&source_wall].clone();
+    element.id = wall;
+    if let ElementShape::Member { profile, .. } = &mut element.shape {
+        *profile = wall_profile;
+    }
+    p.elements.insert(wall, element);
+    p.concrete.wall_types = wall_model.concrete.wall_types;
+    p.concrete = install_wall(&p, wall, "wall").unwrap();
+    let slab = ObjectId(52);
+    p.elements.insert(
+        slab,
+        Element {
+            id: slab,
+            name: "Плита Пм1".into(),
+            material: ObjectId(1),
+            shape: ElementShape::Plate {
+                contour: vec![[0., 0.], [4000., 0.], [4000., 3000.], [0., 3000.]],
+                thickness: LengthMm::new(200.).unwrap(),
+                frame: Frame::default(),
+            },
+            properties: [(CONCRETE_KEY.into(), PropertyValue::Text("slab".into()))].into(),
+        },
+    );
+    let opening = ObjectId(53);
+    p.details.insert(
+        opening,
+        Detail {
+            id: opening,
+            kind: DetailKind::PrismCut {
+                part: slab,
+                frame: Frame {
+                    origin: Point3([1800., 1100., -10.]),
+                    ..Frame::default()
+                },
+                contour: vec![[0., 0.], [500., 0.], [500., 400.], [0., 400.]],
+                length: 220.,
+            },
+        },
+    );
+    let mut ty = SlabRebarType::new("slab", "Перекрытие");
+    ty.cut_openings = true;
+    ty.bottom = Some(MeshLayer::new(12., 200., 0.));
+    ty.top = Some(MeshLayer::new(10., 200., 0.));
+    p.concrete.slab_types.push(ty);
+    p.concrete = rebar::install_slab(&p, slab, "slab").unwrap();
+    p.next_id = 200;
+
+    let hosts = [slab, beam, wall];
+    let expected_sum = hosts
+        .iter()
+        .map(|host| {
+            let mut single = p.clone();
+            single.concrete.rebars.retain(|r| r.host == Some(*host));
+            rebar::steel_schedule(&single).total_kg
+        })
+        .sum::<f64>();
+    for (i, host) in hosts.into_iter().enumerate() {
+        let id = p.allocate_id().unwrap();
+        let drawing = reinforcement_drawing(&p, id, host, &format!("КЖ-{}", i + 1)).unwrap();
+        let sheet = generate(&p, &drawing).unwrap();
+        assert!(texts(&sheet).contains("Ведомость расхода стали"));
+        p.drawings.insert(id, drawing);
+    }
+    let id = p.allocate_id().unwrap();
+    let od = general_data_drawing(&p, id, "КЖ").unwrap();
+    let tables = general_data::elements(&p, &od).unwrap();
+    let title = "Ведомость расхода стали на комплект КЖ";
+    let schedule = tables
+        .iter()
+        .find(|t| t.title.as_deref() == Some(title))
+        .unwrap();
+    let Some(Row::Cells(total)) = schedule.rows.last() else {
+        panic!("no totals")
+    };
+    assert_eq!(total[0], "Итого");
+    let kg: f64 = total[5].replace(',', ".").parse().unwrap();
+    assert!((kg - expected_sum).abs() <= 0.001, "{kg} != {expected_sum}");
+    let sheet = generate(&p, &od).unwrap();
+    assert!(texts(&sheet).contains(title));
+    assert!(
+        pdf::render(std::slice::from_ref(&sheet), "КЖ-ОД")
+            .unwrap()
+            .starts_with(b"%PDF")
+    );
+    assert!(dxf::render(&sheet).contains("OB_VISIBLE"));
+}
+
+#[test]
+fn kzh_member_elevation_shows_a_joint_and_both_zones() {
+    use open_bim_drawings::LineStyle;
+    use open_bim_model::PourBreak;
+    let (mut p, host) = beam();
+    p.concrete.breaks.push(PourBreak {
+        start: Point3([-1000., -1000., 2000.]),
+        end: Point3([1000., 1000., 2000.]),
+        horizontal: true,
+    });
+    let scheme = reinforcement_drawing(&p, ObjectId(100), host, "КЖ-1").unwrap();
+    let sheet = generate(&p, &scheme).unwrap();
+    let elevation = &sheet.views[0];
+    assert!(
+        elevation
+            .lines
+            .iter()
+            .any(|l| l.style == LineStyle::ThickDashDot)
+    );
+    for label in ["Шов бетонирования", "Захватка 1", "Захватка 2"] {
+        assert!(elevation.labels.iter().any(|l| l.text == label), "{label}");
+    }
+}

@@ -1,6 +1,6 @@
 {
   "Drawings-1280x800": {
-    "controls": 147,
+    "controls": 148,
     "items": [
       {
         "bounds": [
@@ -511,6 +511,16 @@
         ],
         "name": "Свойства",
         "role": "Button"
+      },
+      {
+        "bounds": [
+          1115.5625,
+          265.0,
+          1152.65625,
+          283.0
+        ],
+        "name": "КЖ",
+        "role": "RadioButton"
       },
       {
         "bounds": [
@@ -1475,7 +1485,7 @@
     ]
   },
   "Drawings-1920x1080": {
-    "controls": 160,
+    "controls": 161,
     "items": [
       {
         "bounds": [
@@ -2046,6 +2056,16 @@
         ],
         "name": "Свойства",
         "role": "Button"
+      },
+      {
+        "bounds": [
+          1755.5625,
+          265.0,
+          1792.65625,
+          283.0
+        ],
+        "name": "КЖ",
+        "role": "RadioButton"
       },
       {
         "bounds": [

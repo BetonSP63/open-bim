@@ -20,7 +20,7 @@ use open_bim_drawings::conventions::em;
 use open_bim_drawings::tables::{self, Column, Group, Row, Table};
 use open_bim_drawings::{
     Align, Label, LineStyle, MARGIN, MARGIN_LEFT, Polyline, Sheet, Status, general_data, generate,
-    set_mark, sheet_number, status, updated,
+    set_mark_for, sheet_number, status, updated,
 };
 use open_bim_model::{
     Change, Drawing, DrawingKind, ObjectId, Project, SET_MARKS, SheetChange, SheetChangeKind,
@@ -1228,7 +1228,7 @@ pub fn annul_sheet(
     if d.issued_revision.is_none() {
         return Err("Невыданный лист удаляют без аннулирования".into());
     }
-    let mark = set_mark(&d.kind);
+    let mark = set_mark_for(project, &d.kind);
     let (_, no, _) = sheet_number(project, d);
     let mut staged = project.clone();
     staged.drawings.remove(&drawing);

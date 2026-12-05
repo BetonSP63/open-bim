@@ -5,7 +5,7 @@
 //! and general notes — top to bottom, then left to right, each under its
 //! heading, without numbering of the elements.
 use crate::tables::{Drawn, Row, Table, form1, form2};
-use crate::{Align, Error, Label, Polyline, Status, set_mark, sheet_number, status};
+use crate::{Align, Error, Label, Polyline, Status, set_mark_for, sheet_number, status};
 use open_bim_model::{
     DetailKind, Drawing, DrawingKind, ObjectId, Project, STANDARD_SCALES, SheetSize,
 };
@@ -64,7 +64,7 @@ pub fn set_drawings<'a>(project: &'a Project, mark: &str) -> Vec<&'a Drawing> {
     let mut list: Vec<&Drawing> = project
         .drawings
         .values()
-        .filter(|d| set_mark(&d.kind) == mark)
+        .filter(|d| set_mark_for(project, &d.kind) == mark)
         .collect();
     list.sort_by_key(|d| sheet_number(project, d).1);
     list
@@ -72,7 +72,7 @@ pub fn set_drawings<'a>(project: &'a Project, mark: &str) -> Vec<&'a Drawing> {
 
 /// Elements of the sheet in the order of 4.3.1.
 pub fn elements(project: &Project, drawing: &Drawing) -> Result<Vec<Table>, Error> {
-    let mark = set_mark(&drawing.kind);
+    let mark = set_mark_for(project, &drawing.kind);
     let mut out = Vec::new();
     // Sheet list: every sheet of the set, this one included.
     let mut sheets: Vec<(usize, String, String)> = set_drawings(project, mark)
@@ -106,17 +106,44 @@ pub fn elements(project: &Project, drawing: &Drawing) -> Result<Vec<Table>, Erro
             .map(|(n, title, note)| Row::Cells(vec![n.to_string(), title, note]))
             .collect(),
     ));
-    // Referenced documents: standards of the fasteners and welds used.
     let mut referenced: BTreeSet<(String, String)> = BTreeSet::new();
-    for detail in project.details.values() {
-        match &detail.kind {
-            DetailKind::BoltGroup { standard, .. } if !standard.trim().is_empty() => {
-                referenced.insert((standard.trim().into(), "Болты".into()));
+    if mark == "КЖ" {
+        for (code, name) in [
+            ("ГОСТ 21.501-2018", "Рабочая документация конструкций"),
+            ("ГОСТ 34028-2016", "Арматурный прокат"),
+            ("СП 63.13330.2018", "Бетонные и железобетонные конструкции"),
+        ] {
+            referenced.insert((code.into(), name.into()));
+        }
+        let units: BTreeSet<ObjectId> = set_drawings(project, mark)
+            .into_iter()
+            .filter_map(|d| match &d.kind {
+                DrawingKind::PrecastLayout { objects } => {
+                    Some(crate::precast::units(project, objects))
+                }
+                _ => None,
+            })
+            .flatten()
+            .collect();
+        for unit in units.iter().filter_map(|id| project.assemblies.get(id)) {
+            if let Some(open_bim_model::PropertyValue::Text(designation)) =
+                unit.properties.get("designation")
+                && !designation.trim().is_empty()
+            {
+                referenced.insert((designation.trim().into(), "Сборные изделия".into()));
             }
-            DetailKind::Weld { process, .. } => {
-                referenced.insert((process.standard().into(), process.title().into()));
+        }
+    } else {
+        for detail in project.details.values() {
+            match &detail.kind {
+                DetailKind::BoltGroup { standard, .. } if !standard.trim().is_empty() => {
+                    referenced.insert((standard.trim().into(), "Болты".into()));
+                }
+                DetailKind::Weld { process, .. } => {
+                    referenced.insert((process.standard().into(), process.title().into()));
+                }
+                _ => {}
             }
-            _ => {}
         }
     }
     let other = if mark == "КМ" { "КМД" } else { "КМ" };
@@ -143,11 +170,20 @@ pub fn elements(project: &Project, drawing: &Drawing) -> Result<Vec<Table>, Erro
             documents,
         ));
     }
-    if mark == "КМ" && other_exists {
+    let marks: Vec<_> = open_bim_model::SET_MARKS
+        .into_iter()
+        .filter(|m| *m == mark || !set_drawings(project, m).is_empty())
+        .collect();
+    let listing_mark = if marks.contains(&"КМ") {
+        "КМ"
+    } else {
+        "КЖ"
+    };
+    if mark == listing_mark && marks.len() > 1 {
         out.push(form2(
             "Ведомость основных комплектов рабочих чертежей",
-            ["КМ", "КМД"]
-                .iter()
+            marks
+                .into_iter()
                 .map(|m| {
                     Row::Cells(vec![
                         project.document.designation(m),
@@ -164,7 +200,10 @@ pub fn elements(project: &Project, drawing: &Drawing) -> Result<Vec<Table>, Erro
         .iter()
         .filter_map(|d| {
             let name = match &d.kind {
+                DrawingKind::General { .. } if mark == "КЖ" => return None,
                 DrawingKind::General { .. } => "Спецификация металлопроката".to_string(),
+                DrawingKind::PrecastLayout { .. } => "Спецификация сборных элементов".into(),
+                DrawingKind::Reinforcement { .. } => format!("Ведомость деталей. {}", d.title),
                 DrawingKind::Assembly { .. } => format!("Спецификация. {}", d.title),
                 _ => return None,
             };
@@ -175,11 +214,81 @@ pub fn elements(project: &Project, drawing: &Drawing) -> Result<Vec<Table>, Erro
             ]))
         })
         .collect();
-    if specs.len() > 1 {
+    if specs.len() > 1 || (mark == "КЖ" && !specs.is_empty()) {
         out.push(form1("Ведомость спецификаций", specs));
     }
     out.push(notes(project, mark)?);
+    if mark == "КЖ" {
+        let rows = open_bim_model::rebar::detail_schedule_for_hosts(project, &kzh_hosts(project));
+        let mut steel = crate::rebar_drawing::steel_table_named("Комплект КЖ".into(), &rows);
+        steel.title = Some("Ведомость расхода стали на комплект КЖ".into());
+        out.push(steel);
+        out.push(crate::tables::pour_schedule_table_precision(
+            project,
+            &project.pour_zones(),
+            3,
+        ));
+    }
     Ok(out)
+}
+
+fn kzh_hosts(project: &Project) -> BTreeSet<ObjectId> {
+    set_drawings(project, "КЖ")
+        .into_iter()
+        .filter_map(|d| match d.kind {
+            DrawingKind::Reinforcement { part } => Some(part),
+            _ => None,
+        })
+        .collect()
+}
+
+fn kzh_notes(project: &Project, items: &mut Vec<String>) {
+    let grades: BTreeSet<_> = project
+        .elements
+        .keys()
+        .filter(|id| project.concrete_type(**id).is_some())
+        .map(|id| project.concrete_grade(*id))
+        .filter(|g| !g.is_empty())
+        .collect();
+    if !grades.is_empty() {
+        items.push(format!(
+            "Классы бетона по модели: {}.",
+            grades.into_iter().collect::<Vec<_>>().join(", ")
+        ));
+    }
+    let hosts = kzh_hosts(project);
+    let classes: BTreeSet<_> = project
+        .concrete
+        .rebars
+        .iter()
+        .filter(|r| r.host.is_some_and(|p| hosts.contains(&p)))
+        .map(|r| r.grade.as_str())
+        .collect();
+    if !classes.is_empty() {
+        items.push(format!(
+            "Классы арматуры: {}.",
+            classes.into_iter().collect::<Vec<_>>().join(", ")
+        ));
+    }
+    for host in hosts {
+        if let Some(element) = project.elements.get(&host) {
+            items.push(format!(
+                "{}: защитный слой по модели {} мм.",
+                element.name,
+                crate::rebar_drawing::mm(open_bim_model::rebar::host_cover(project, host))
+            ));
+        }
+    }
+    items.push(
+        "Анкеровку и нахлёстку арматуры выполнять по проекту с учётом СП 63.13330.2018.".into(),
+    );
+    items.push("Ведомость стали суммирует арматуру элементов с листами КЖ без повторного учёта одного элемента.".into());
+    if project.assemblies.values().any(|a| a.is_precast()) {
+        items.push(
+            "Масса сборных элементов в спецификации не включает арматурные стержни модели.".into(),
+        );
+    }
+    items.push("Размеры — в миллиметрах, отметки — в метрах.".into());
 }
 
 /// Note of the sheet list for a changed sheet (7.4.4): «Изм. 1; 2»,
@@ -209,7 +318,9 @@ fn notes(project: &Project, mark: &str) -> Result<Table, Error> {
         .filter(|n| !n.is_empty())
         .collect();
     let parts: Vec<ObjectId> = project.elements.keys().copied().collect();
-    if !parts.is_empty() {
+    if mark == "КЖ" {
+        kzh_notes(project, &mut items);
+    } else if !parts.is_empty() {
         let steel = crate::tables::rolled_steel(project, &parts)?;
         let grades: Vec<String> = steel.by_grade.iter().map(|g| g.grade.clone()).collect();
         items.push(format!(
@@ -226,7 +337,7 @@ fn notes(project: &Project, mark: &str) -> Result<Table, Error> {
             _ => None,
         })
         .collect();
-    if !processes.is_empty() {
+    if mark != "КЖ" && !processes.is_empty() {
         let standards: Vec<&str> = processes.into_iter().collect();
         items.push(format!(
             "Сварные соединения — по {}, катеты швов — по чертежам.",
@@ -237,11 +348,13 @@ fn notes(project: &Project, mark: &str) -> Result<Table, Error> {
                 .into(),
         );
     }
-    items.push(if mark == "КМ" {
-        "Размеры — в миллиметрах, отметки — в метрах.".into()
-    } else {
-        "Размеры — в миллиметрах.".into()
-    });
+    if mark != "КЖ" {
+        items.push(if mark == "КМ" {
+            "Размеры — в миллиметрах, отметки — в метрах.".into()
+        } else {
+            "Размеры — в миллиметрах.".into()
+        });
+    }
     Ok(Table {
         title: Some("Общие указания".into()),
         columns: vec![crate::tables::Column {

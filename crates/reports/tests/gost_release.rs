@@ -374,3 +374,38 @@ fn package_for_the_independent_check() {
     }
     let _ = std::fs::remove_dir_all(&scratch);
 }
+
+#[test]
+fn kzh_package_exports_pdf_and_info_xml() {
+    use open_bim_drawings::{general_data_drawing, general_drawing};
+    use open_bim_model::{Project, PropertyValue, SheetSize, pours::CONCRETE_KEY};
+    let mut p: Project = control_set().unwrap();
+    p.document = document().project().document.clone();
+    let part = *p.elements.keys().next().unwrap();
+    p.elements
+        .get_mut(&part)
+        .unwrap()
+        .properties
+        .insert(CONCRETE_KEY.into(), PropertyValue::Text("beam".into()));
+    let id = p.allocate_id().unwrap();
+    let scheme = general_drawing(&p, id, vec![part], "КЖ-1", SheetSize::A3).unwrap();
+    p.drawings.insert(id, scheme.clone());
+    let id = p.allocate_id().unwrap();
+    let od = general_data_drawing(&p, id, "КЖ").unwrap();
+    p.drawings.insert(id, od.clone());
+    assert_eq!(sheet_number(&p, &od), ("2345-26-КЖ".into(), 1, 2));
+    assert_eq!(sheet_number(&p, &scheme), ("2345-26-КЖ".into(), 2, 2));
+    let mut doc = Document::new(p).unwrap();
+    for mark in ["КМ", "КМД", "КЖ"] {
+        let issue = issue_set(doc.project(), mark).unwrap();
+        doc.transact("Выдача", &issue).unwrap();
+    }
+    let scratch = std::env::temp_dir().join(format!("open-bim-kzh-package-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&scratch);
+    export_package(doc.project(), &scratch, "22.10.26 12:00").unwrap();
+    let pdf = std::fs::read(scratch.join("КЖ/2345-26-КЖ.pdf")).unwrap();
+    assert!(pdf.starts_with(b"%PDF"));
+    let xml = std::fs::read_to_string(scratch.join("info.xml")).unwrap();
+    assert!(xml.contains("2345-26-КЖ.pdf"), "{xml}");
+    std::fs::remove_dir_all(scratch).unwrap();
+}
