@@ -1,0 +1,21 @@
+# ГОСТ 8568-77 (с Изм. 1–4), табл. 1
+# источник: https://meganorm.ru/Data1/3/3971/index.htm
+# Транскрипция: data/reference/tools/primary/checker_plates_gost_8568_77.csv
+# Формат: обозначение | исключено: причина | +обозначение | не подтверждено: причина
+# Строк в стандарте: 16; в CSV: 16
+rhombic 2.5
+rhombic 3
+rhombic 4
+rhombic 5
+rhombic 6
+rhombic 8
+rhombic 10
+rhombic 12
+lentil 2.5
+lentil 3
+lentil 4
+lentil 5
+lentil 6
+lentil 8
+lentil 10
+lentil 12
