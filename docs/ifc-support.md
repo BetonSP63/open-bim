@@ -6,6 +6,9 @@ Contract: **IFC4 ADD2 TC1** (`FILE_SCHEMA(('IFC4'))`) and **IFC4.3 ADD2**
 other programs); older schemas are rejected, the drafts IFC4X1/IFC4X2 are read
 as IFC4.3 with a warning.
 
+Native formats of commercial programs are out of 1.0; IFC is the model
+exchange path. See [native-formats.md](native-formats.md).
+
 ## IFC4.3
 
 * «Экспорт IFC4.3» (ribbon «Обмен», file menu, command line; batch API step

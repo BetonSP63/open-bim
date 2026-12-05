@@ -6,6 +6,11 @@
 > is no longer synthetic (ГОСТ tables in `data/reference`), and concrete, rebar
 > and formwork now have a basic model (PR #58–#60) without ГОСТ КЖ documents.
 > Plan and decisions for 1.0: `docs/releases.md`, `docs/backlog.md`.
+>
+> **Update 2026-12-05.** Owner decision 2026-11-19 (#117): the
+> `native-formats` row is `release=post-1.0` (status remains `open`).
+> Exchange in 1.0 is IFC 4.3 (plus IFC2X3/IFC4 import), DXF/DWG, DSTV,
+> BVBS, CSV and PDF. See `docs/native-formats.md`.
 
 **Verdict: Open BIM is not a full functional equivalent of commercial steel detailing software.**
 The verified scope is a first steel workflow on macOS ARM64 (model → connections
