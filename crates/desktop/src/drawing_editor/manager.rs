@@ -120,7 +120,7 @@ pub fn rows(project: &Project, marks: &BTreeMap<ObjectId, String>) -> Vec<Row> {
             };
             Row {
                 id: d.id,
-                set: open_bim_drawings::set_mark(&d.kind),
+                set: open_bim_drawings::set_mark_for(project, &d.kind),
                 sheet_no: open_bim_drawings::sheet_number(project, d).1,
                 number: d.number.clone(),
                 title: d.title.clone(),

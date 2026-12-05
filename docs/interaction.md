@@ -21,6 +21,10 @@ length. A wall type sets vertical and horizontal bars on both faces;
 U-bars at free edges and openings. «Чертёж КЖ» builds the sheet of the
 selected slab, beam, column or wall.
 
+«Общие данные» includes the КЖ set. The Drawing List shows reinforcement
+sheets, precast arrangement and concrete general arrangement together as
+КЖ; its PDF package follows that set's sheet order (see `docs/rebar.md`).
+
 ## Saving and closing
 
 Windows-specific controls and first-launch behaviour are documented in

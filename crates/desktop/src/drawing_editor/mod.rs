@@ -235,7 +235,7 @@ impl DrawingEditor {
             project
                 .drawings
                 .values()
-                .any(|d| open_bim_drawings::set_mark(&d.kind) == mark)
+                .any(|d| open_bim_drawings::set_mark_for(project, &d.kind) == mark)
         };
         let exists = |mark: &str| {
             project
@@ -243,7 +243,7 @@ impl DrawingEditor {
                 .values()
                 .any(|d| matches!(&d.kind, DrawingKind::GeneralData { mark: m } if m == mark))
         };
-        let mark = ["КМ", "КМД"]
+        let mark = open_bim_model::SET_MARKS
             .into_iter()
             .find(|m| has(m) && !exists(m))
             .ok_or("Общие данные уже есть у каждого комплекта с чертежами")?;

@@ -1,5 +1,11 @@
 # Releases
 
+## 0.2.12 — development
+
+Not a packaged GitHub Release. Adds the КЖ general data sheet and set
+schedules, monolithic pour joints and zone marks, and КЖ PDF packages
+with sheet numbering and info.xml.
+
 ## 0.2.11 — development
 
 Not a packaged GitHub Release. Adds shared-folder collaboration to the

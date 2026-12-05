@@ -545,6 +545,10 @@ fn steel_table(project: &Project, part: ObjectId, rows: &[DetailRow]) -> Table {
         .get(&part)
         .map(|e| e.name.clone())
         .unwrap_or_else(|| "Плита".into());
+    steel_table_named(name, rows)
+}
+
+pub(crate) fn steel_table_named(name: String, rows: &[DetailRow]) -> Table {
     let mut groups: BTreeMap<(String, i64), (f64, usize, f64, f64)> = BTreeMap::new();
     for row in rows {
         let key = (row.grade.clone(), (row.diameter * 1000.).round() as i64);
@@ -1112,24 +1116,7 @@ pub(crate) fn callout_of(set: &RebarSet, rows: &[DetailRow]) -> String {
 }
 
 pub(crate) fn host_rows(project: &Project, part: ObjectId) -> Vec<DetailRow> {
-    rebar::detail_schedule(project)
-        .into_iter()
-        .filter_map(|mut row| {
-            let count = project
-                .concrete
-                .rebars
-                .iter()
-                .filter(|s| row.sets.contains(&s.number) && s.host == Some(part))
-                .map(|s| s.bars.len())
-                .sum::<usize>();
-            if count == 0 {
-                return None;
-            }
-            row.total_mass_kg = row.unit_mass_kg * count as f64;
-            row.count = count;
-            Some(row)
-        })
-        .collect()
+    rebar::detail_schedule_for_hosts(project, &std::collections::BTreeSet::from([part]))
 }
 
 fn hosted(project: &Project, part: ObjectId) -> Vec<&RebarSet> {

@@ -967,7 +967,15 @@ pub fn rolled_steel_table(rs: &RolledSteel) -> Table {
 /// «Ведомость объёмов бетона по захваткам»: per zone its elements with
 /// counts and volumes and the zone total, then the totals by class.
 pub fn pour_schedule_table(project: &Project, zones: &[open_bim_model::PourZone]) -> Table {
-    let m3 = |v: f64| format!("{v:.2}").replace('.', ",");
+    pour_schedule_table_precision(project, zones, 2)
+}
+
+pub(crate) fn pour_schedule_table_precision(
+    project: &Project,
+    zones: &[open_bim_model::PourZone],
+    precision: usize,
+) -> Table {
+    let m3 = |v: f64| format!("{v:.precision$}").replace('.', ",");
     let mut rows = Vec::new();
     for z in zones {
         let lines = project.pour_rows(std::slice::from_ref(z));

@@ -441,7 +441,7 @@ pub fn status(project: &Project, drawing: &Drawing) -> Status {
                 .fingerprints
                 .keys()
                 .copied()
-                .filter(|id| !project.contains_id(*id)),
+                .filter(|id| *id != drawing.id && !project.contains_id(*id)),
         )
         .collect::<BTreeSet<_>>()
         .into_iter()
@@ -455,13 +455,45 @@ pub fn status(project: &Project, drawing: &Drawing) -> Status {
         .copied()
         .collect::<BTreeSet<_>>()
         .into_iter()
+        .filter(|id| *id != drawing.id)
         .filter(|id| drawing.fingerprints.get(id) != fingerprint(project, *id).as_ref())
         .collect();
+    let mut changed = changed;
+    if let Some(fp) = kzh_set_fingerprint(project, drawing)
+        && drawing.fingerprints.get(&drawing.id) != Some(&fp)
+    {
+        changed.push(drawing.id);
+    }
     if changed.is_empty() {
         Status::UpToDate
     } else {
         Status::Outdated { changed }
     }
+}
+
+fn kzh_set_fingerprint(project: &Project, drawing: &Drawing) -> Option<String> {
+    if !matches!(&drawing.kind, DrawingKind::GeneralData { mark } if mark == "КЖ") {
+        return None;
+    }
+    let members: Vec<_> = project
+        .drawings
+        .values()
+        .filter(|d| d.id != drawing.id && set_mark_for(project, &d.kind) == "КЖ")
+        .map(|d| (d.id, &d.kind, &d.number, &d.title))
+        .collect();
+    let value = serde_json::json!({
+        "drawings": members,
+        "document": project.document,
+        "precast": project.assemblies.values().filter(|a| a.is_precast()).collect::<Vec<_>>(),
+        "rebars": project.concrete.rebars,
+    });
+    let bytes = serde_json::to_vec(&value).ok()?;
+    Some(
+        Sha256::digest(bytes)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect(),
+    )
 }
 
 /// Regenerated drawing record with fresh fingerprints (associations kept).
@@ -471,6 +503,9 @@ pub fn updated(project: &Project, drawing: &Drawing) -> Drawing {
         .into_iter()
         .filter_map(|id| Some((id, fingerprint(project, id)?)))
         .collect();
+    if let Some(fp) = kzh_set_fingerprint(project, drawing) {
+        next.fingerprints.insert(drawing.id, fp);
+    }
     next.generated_revision = project.revision;
     next.issued_revision = None;
     next
@@ -1095,20 +1130,36 @@ pub fn set_mark(kind: &DrawingKind) -> &'static str {
             "КМД"
         }
         DrawingKind::GeneralData { mark } if mark == "КМД" => "КМД",
+        DrawingKind::GeneralData { mark } if mark == "КЖ" => "КЖ",
         DrawingKind::GeneralData { .. } => "КМ",
         DrawingKind::Reinforcement { .. } | DrawingKind::PrecastLayout { .. } => "КЖ",
     }
+}
+
+/// Classify a general arrangement by the model objects it actually shows.
+pub fn set_mark_for(project: &Project, kind: &DrawingKind) -> &'static str {
+    if matches!(kind, DrawingKind::General { .. }) {
+        let parts = drawing_parts(project, kind);
+        if !parts.is_empty()
+            && parts
+                .iter()
+                .all(|part| project.concrete_type(*part).is_some())
+        {
+            return "КЖ";
+        }
+    }
+    set_mark(kind)
 }
 
 /// Designation, sheet number and sheet count of a drawing within its set:
 /// «Общие данные» first (4.3.1), then the sheets of one mark in drawing ID
 /// order.
 pub fn sheet_number(project: &Project, drawing: &Drawing) -> (String, usize, usize) {
-    let mark = set_mark(&drawing.kind);
+    let mark = set_mark_for(project, &drawing.kind);
     let mut ids: Vec<ObjectId> = project
         .drawings
         .values()
-        .filter(|d| set_mark(&d.kind) == mark)
+        .filter(|d| set_mark_for(project, &d.kind) == mark)
         .map(|d| d.id)
         .collect();
     if !ids.contains(&drawing.id) {
@@ -1240,7 +1291,7 @@ fn title_block(
         material: None,
         mass_kg: None,
         scale: None,
-        version: set_version(project, set_mark(&drawing.kind)),
+        version: set_version(project, set_mark_for(project, &drawing.kind)),
         changes: drawing_changes(project, drawing.id)
             .into_iter()
             .map(|(c, s)| title_block::ChangeRow {
@@ -1840,6 +1891,38 @@ pub fn generate(project: &Project, drawing: &Drawing) -> Result<Sheet, Error> {
     }
     if let DrawingKind::Reinforcement { part } = drawing.kind {
         rebar_drawing::annotate(project, drawing, part, &contexts, &dimensions, &mut views);
+        if !project.concrete.breaks.is_empty() && project.cast_in_place().contains(&part) {
+            let mut zones = drawing_zones(project, &[part]);
+            for zone in &mut zones {
+                // Place the label on the displayed host, not at the centre of
+                // a larger zone containing adjacent parts outside this sheet.
+                zone.pieces.retain(|piece| piece.part == part);
+                zone.bounds = std::array::from_fn(|end| {
+                    std::array::from_fn(|axis| {
+                        let values = zone.pieces.iter().map(|piece| piece.bounds[end][axis]);
+                        if end == 0 {
+                            values.fold(f64::INFINITY, f64::min)
+                        } else {
+                            values.fold(f64::NEG_INFINITY, f64::max)
+                        }
+                    })
+                });
+            }
+            let shown = BTreeSet::from([part]);
+            for view in drawing.views.iter().filter(|v| v.node.is_none()) {
+                if let Some(graphic) = views.iter_mut().find(|graphic| graphic.id == view.id) {
+                    let ctx = &contexts[&view.id];
+                    pour_marks::annotate(
+                        project,
+                        &zones,
+                        &shown,
+                        ctx,
+                        view.direction == ViewDirection::Front,
+                        graphic,
+                    );
+                }
+            }
+        }
     }
     // View titles go under the lowest dimension of their view.
     for view in &mut views {

@@ -117,6 +117,21 @@ pub fn detail_schedule(project: &Project) -> Vec<DetailRow> {
     assemble(project, true)
 }
 
+/// Detail rows for the selected parts, with the same positions as the model
+/// schedule. Count actual bars in each position, not all bars from matching
+/// sets: a single mesh set can contain several lengths near an opening.
+pub fn detail_schedule_for_hosts(project: &Project, hosts: &BTreeSet<ObjectId>) -> Vec<DetailRow> {
+    let items = items_of(project);
+    grouped(&items)
+        .into_iter()
+        .enumerate()
+        .filter_map(|(n, mut ix)| {
+            ix.retain(|i| items[*i].host.is_some_and(|host| hosts.contains(&host)));
+            (!ix.is_empty()).then(|| row_of(&items, ix, n as u32 + 1, true))
+        })
+        .collect()
+}
+
 /// «Ведомость расхода стали».
 pub fn steel_schedule(project: &Project) -> SteelSchedule {
     let mut by_element: BTreeMap<(String, String, i64), Acc> = BTreeMap::new();

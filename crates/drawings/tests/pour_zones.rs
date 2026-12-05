@@ -166,3 +166,32 @@ fn horizontal_joint_shows_on_the_elevation_only() {
         assert_eq!(n, usize::from(view.name != "План"), "{}", view.name);
     }
 }
+
+#[test]
+fn kzh_plans_show_joint_and_outdate_when_it_moves() {
+    use open_bim_drawings::{Status, reinforcement_drawing, status};
+    use open_bim_model::concrete::{MeshLayer, SlabRebarType};
+    let mut p = project();
+    let host = ObjectId(12);
+    let mut ty = SlabRebarType::new("pour-test", "Плита с захватками");
+    ty.bottom = Some(MeshLayer::new(12., 200., 0.));
+    ty.top = Some(MeshLayer::new(12., 200., 0.));
+    p.concrete.slab_types.push(ty);
+    p.concrete = open_bim_model::rebar::install_slab(&p, host, "pour-test").unwrap();
+    let slab = reinforcement_drawing(&p, ObjectId(901), host, "КЖ-1").unwrap();
+    let sheet = generate(&p, &slab).unwrap();
+    for plan in &sheet.views[..2] {
+        assert!(
+            plan.lines
+                .iter()
+                .any(|l| l.style == LineStyle::ThickDashDot)
+        );
+        for text in ["Шов бетонирования", "Захватка 1", "Захватка 2"]
+        {
+            assert!(plan.labels.iter().any(|l| l.text == text), "{text}");
+        }
+    }
+    p.concrete.breaks[0].start.0[0] += 500.;
+    p.concrete.breaks[0].end.0[0] += 500.;
+    assert!(matches!(status(&p, &slab), Status::Outdated { .. }));
+}

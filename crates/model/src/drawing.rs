@@ -61,7 +61,7 @@ pub enum DrawingKind {
     Assembly { assembly: ObjectId },
     /// «Общие данные» — the first sheet of a set (ГОСТ Р 21.101-2026, 4.3):
     /// sheet lists, referenced documents and general notes. `mark` is the
-    /// set mark, «КМ» or «КМД».
+    /// set mark, «КМ», «КМД» or «КЖ».
     GeneralData { mark: String },
     /// «Комплексный чертёж»: several parts or assemblies on one sheet; each
     /// view shows its own `source`, drawn in that object's frame.
@@ -73,7 +73,7 @@ pub enum DrawingKind {
 }
 
 /// Set marks Open BIM issues (appendix В).
-pub const SET_MARKS: [&str; 2] = ["КМ", "КМД"];
+pub const SET_MARKS: [&str; 3] = ["КМ", "КМД", "КЖ"];
 
 /// Viewing direction in the drawing frame (first-angle projection, ГОСТ 2.305).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -295,7 +295,7 @@ impl Drawing {
         if let DrawingKind::GeneralData { mark } = &self.kind
             && !SET_MARKS.contains(&mark.as_str())
         {
-            return invalid("марка комплекта общих данных — КМ или КМД");
+            return invalid("марка комплекта общих данных — КМ, КМД или КЖ");
         }
         if (self.views.is_empty() && !sheet_list)
             || self.views.len() > 64
