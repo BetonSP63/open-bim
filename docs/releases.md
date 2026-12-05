@@ -1,5 +1,15 @@
 # Releases
 
+## 0.2.14 — development
+
+Not a packaged GitHub Release. Verifies every steel section and steel grade
+table in `data/reference` against its primary source (#103): a row-by-row
+test (`crates/model/tests/reference_tables.rs`), size lists per standard
+(`data/reference/coverage/`), comparison scripts (`data/reference/tools/`)
+and the «Сверка 1.0» record in `data/reference/sources.md`. Adds the
+missing ГОСТ 26020 and СТО АСЧМ 20-93 beams, the 159×8 pipe and 28 СП 16
+steel rows, and corrects 225 values to the printed standards.
+
 ## 0.2.13 — development
 
 Not a packaged GitHub Release. Records the owner decision of 2026-11-19

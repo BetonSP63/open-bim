@@ -906,7 +906,7 @@ mod tests {
     #[test]
     fn parallel_flange_beams_match_their_areas_within_one_percent() {
         let rows = i_26020();
-        assert_eq!(rows.len(), 65);
+        assert_eq!(rows.len(), 81);
         for (name, h, b, s, t, r, a) in rows {
             let computed = i_area(h, b, s, t, r);
             let listed = a * 100.0;
@@ -1021,7 +1021,7 @@ mod tests {
     #[test]
     fn sto_beams_match_their_areas_and_keep_their_own_names() {
         let rows = i_sto();
-        assert_eq!(rows.len(), 74);
+        assert_eq!(rows.len(), 76);
         for (name, h, b, s, t, r, a) in rows {
             let err = (i_area(h, b, s, t, r) - a * 100.0).abs() / (a * 100.0);
             assert!(err < 0.01, "{name}: {err:.4}");
@@ -1086,7 +1086,7 @@ mod tests {
     #[test]
     fn pipes_cover_gost_10704_and_water_gas_pipes() {
         let pipes = pipes();
-        assert_eq!(pipes.len(), 803);
+        assert_eq!(pipes.len(), 804);
         let (dmin, dmax) = pipes
             .iter()
             .fold((f64::MAX, 0.0f64), |(a, b), (d, _)| (a.min(*d), b.max(*d)));
@@ -1098,7 +1098,9 @@ mod tests {
             assert!((f - m).abs() <= 0.011 + 0.002 * m, "{d}×{t}: {m} vs {f:.3}");
         }
         assert!(section("Труба 1420×20").is_some());
-        assert!(section("Труба 159×8").is_none());
+        // 159×8: the printed mass is a misprint; the row carries the formula mass.
+        let p = section("Труба 159×8").unwrap();
+        assert!((p.mass_kg_m() - 29.79).abs() < 0.05, "{}", p.mass_kg_m());
         let vgp = section("Труба ВГП 20×2,8").unwrap();
         assert_eq!(vgp.standard, "ГОСТ 3262-75");
         assert_eq!(vgp.family, Family::PipeWaterGas);
