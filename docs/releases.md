@@ -1,5 +1,11 @@
 # Releases
 
+## 0.2.9 — development
+
+Not a packaged GitHub Release. Adds DSTV bend axes (KA block), blind round
+holes with depth (BO) and flat-stock coordinates for through-holes on bent
+plate legs.
+
 ## 0.2.8 — development
 
 Not a packaged GitHub Release. Adds precast cast-unit marks, КЖ precast
