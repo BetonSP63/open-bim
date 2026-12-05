@@ -1,5 +1,12 @@
 # Releases
 
+## 0.2.13 — development
+
+Not a packaged GitHub Release. Records the owner decision of 2026-11-19
+(#117): native formats of commercial programs (Tekla, Revit and others)
+are `post-1.0`. The 1.0 exchange path is IFC 4.3 (plus IFC2X3/IFC4 import),
+DXF/DWG, DSTV, BVBS, CSV and PDF (`docs/native-formats.md`).
+
 ## 0.2.12 — development
 
 Not a packaged GitHub Release. Adds the КЖ general data sheet and set
