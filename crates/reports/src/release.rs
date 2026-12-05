@@ -241,6 +241,38 @@ fn write_set(
             &mut summary.files,
         )?;
     }
+    if !project.concrete.forms.is_empty() {
+        let mut sheets: Vec<_> = project
+            .drawings
+            .values()
+            .filter_map(|d| {
+                let open_bim_model::DrawingKind::Formwork { objects } = &d.kind else {
+                    return None;
+                };
+                Some((&d.number, objects))
+            })
+            .collect();
+        sheets.sort_by_key(|(number, _)| *number);
+        let mut csv = String::new();
+        match sheets.as_slice() {
+            [] => csv = crate::csv::formwork(project, &[]),
+            [(_, objects)] => csv = crate::csv::formwork(project, objects),
+            _ => {
+                csv.push('\u{feff}');
+                for (number, objects) in sheets {
+                    csv.push_str(&format!("Лист;{}\r\n", crate::csv::field(number)));
+                    csv.push_str(
+                        crate::csv::formwork(project, objects).trim_start_matches('\u{feff}'),
+                    );
+                }
+            }
+        }
+        write(
+            "ведомость-опалубки.csv".into(),
+            csv.as_bytes(),
+            &mut summary.files,
+        )?;
+    }
     let json = serde_json::to_vec_pretty(&summary).map_err(|e| e.to_string())?;
     let mut files = summary.files.clone();
     write("release.json".into(), &json, &mut files)?;

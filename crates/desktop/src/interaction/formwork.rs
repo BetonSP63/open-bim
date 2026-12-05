@@ -205,6 +205,7 @@ pub fn panels(
                     v: f.v.to_array(),
                     width: w,
                     height: h,
+                    source_size_mm: Some([s.panel_width, s.panel_height]),
                 });
                 b += h;
             }
@@ -346,43 +347,7 @@ pub fn clear(project: &Project, hosts: &BTreeSet<ObjectId>) -> Result<Vec<Comman
     Ok(vec![Command::SetConcrete { concrete }])
 }
 
-/// Schedule row: panels of one size, or props of one length.
-#[derive(Clone, Debug, PartialEq)]
-pub struct ScheduleRow {
-    pub item: String,
-    pub count: usize,
-    pub area_m2: f64,
-}
-
-/// «Ведомость опалубки»: panels grouped by size, then props by length.
-pub fn schedule(project: &Project) -> Vec<ScheduleRow> {
-    let mut rows: Vec<ScheduleRow> = Vec::new();
-    let mut add = |item: String, area: f64| match rows.iter_mut().find(|r| r.item == item) {
-        Some(r) => {
-            r.count += 1;
-            r.area_m2 += area;
-        }
-        None => rows.push(ScheduleRow {
-            item,
-            count: 1,
-            area_m2: area,
-        }),
-    };
-    let fmt = |v: f64| open_bim_reports::fmt((v * 10.).round() / 10.);
-    for f in &project.concrete.forms {
-        let (a, b) = if f.width >= f.height {
-            (f.width, f.height)
-        } else {
-            (f.height, f.width)
-        };
-        add(format!("Щит {}x{}", fmt(a), fmt(b)), f.area_m2());
-    }
-    for p in &project.concrete.props {
-        add(format!("Опора L={}", fmt(p.length())), 0.);
-    }
-    rows.sort_by(|a, b| a.item.cmp(&b.item));
-    rows
-}
+pub use open_bim_model::formwork::{ScheduleRow, schedule};
 
 const FORM: [u8; 4] = [190, 140, 40, 255];
 const PROP: [u8; 4] = [120, 80, 30, 255];

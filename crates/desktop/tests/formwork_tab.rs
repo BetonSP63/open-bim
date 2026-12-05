@@ -126,6 +126,77 @@ fn panels_props_and_schedule() {
         rows.iter()
             .any(|r| r.item == "Опора L=2400" && r.count == 5)
     );
+    let schedule = open_bim_model::formwork::marked_schedule(p, &[]);
+    assert!((schedule.total_m2 - 46.92).abs() < 1e-9);
+    assert!((schedule.total_m2 - total).abs() < 1e-9);
+    assert_eq!(
+        schedule.panels.iter().map(|r| r.count).sum::<usize>(),
+        p.concrete.forms.len()
+    );
+    assert_eq!(
+        schedule
+            .props
+            .iter()
+            .map(|r| (r.length_mm, r.count))
+            .collect::<Vec<_>>(),
+        [(2400., 5), (3400., 20)]
+    );
+    assert!((schedule.by_host[&slab] - 33.12).abs() < 1e-9);
+    let faces = open_bim_drawings::formwork::faces(p, &[]);
+    assert_eq!(faces.len(), 12);
+    assert_eq!(faces.iter().filter(|f| f.plan).count(), 2);
+    assert_eq!(
+        faces.iter().map(|f| f.panels.len()).sum::<usize>(),
+        p.concrete.forms.len()
+    );
+    assert!(
+        faces
+            .iter()
+            .filter(|f| f.plan)
+            .flat_map(|f| &f.panels)
+            .all(|p| {
+                let z = if p.host == slab { 3400. } else { 2400. };
+                p.corners().iter().all(|c| (c.0[2] - z).abs() < 1e-9)
+            })
+    );
+    assert!((faces.iter().map(|f| f.area_m2).sum::<f64>() - schedule.total_m2).abs() < 1e-9);
+    b.editor.selected.clear();
+    b.execute(Cmd::FormworkDrawing);
+    let p = b.editor.document.project();
+    let drawing = p
+        .drawings
+        .values()
+        .find(|d| matches!(d.kind, open_bim_model::DrawingKind::Formwork { .. }))
+        .unwrap()
+        .clone();
+    assert!(matches!(b.mode, open_bim_desktop::ui::Mode::Drawings));
+    let sheet = open_bim_drawings::generate(p, &drawing).unwrap();
+    assert_eq!(sheet.views.len(), 12);
+    assert!(sheet.labels.iter().any(|l| l.text == "46,92"));
+    assert!(
+        sheet
+            .dimensions
+            .iter()
+            .any(|d| d.objects == [slab] && d.values_mm == [1200.])
+    );
+    b.formwork.settings.panel_width = 1000.;
+    b.editor.selected = [slab].into();
+    let r = b.execute(Cmd::FormworkPanels);
+    commit(&mut b, r);
+    let p = b.editor.document.project();
+    assert!(matches!(
+        open_bim_drawings::status(p, &drawing),
+        open_bim_drawings::Status::Outdated { .. }
+    ));
+    b.execute(Cmd::UpdateDrawing);
+    let p = b.editor.document.project();
+    let fresh = &p.drawings[&drawing.id];
+    assert_eq!(
+        open_bim_drawings::status(p, fresh),
+        open_bim_drawings::Status::UpToDate
+    );
+    let sheet = open_bim_drawings::generate(p, fresh).unwrap();
+    assert!(sheet.labels.iter().any(|l| l.text.contains("1000×3000")));
     b.execute(Cmd::FormworkSchedule);
     assert!(b.formwork.open);
     // Removing the beam's formwork and props in one step, then undo.

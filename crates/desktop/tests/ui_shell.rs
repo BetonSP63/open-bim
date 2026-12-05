@@ -144,6 +144,36 @@ fn every_control_has_an_accessible_name_and_fits_both_window_sizes() {
             summary.insert(key, json!({"controls": controls.len(), "items": controls}));
         }
     }
+    // The main mode snapshot keeps the default ribbon. Open both tabs
+    // explicitly to exercise the newly exposed commands through AccessKit.
+    for tab in [
+        open_bim_desktop::ui::chrome::RibbonTab::Drawings,
+        open_bim_desktop::ui::chrome::RibbonTab::Formwork,
+    ] {
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        theme::apply(&ctx);
+        let mut b = bench();
+        b.ribbon_tab = tab;
+        let size = [1920., 1080.];
+        for _ in 0..3 {
+            run(&ctx, &mut b, size, vec![]);
+        }
+        let t = tree(&run(&ctx, &mut b, size, vec![]));
+        let name = "Чертёж опалубки";
+        let bounds = t
+            .nodes
+            .values()
+            .filter(|n| n.role() == Role::Button && t.name(n) == name)
+            .filter_map(|n| n.bounds())
+            .find(|r| (60. ..160.).contains(&((r.y0 + r.y1) / 2.)))
+            .unwrap_or_else(|| panic!("{tab:?}: ribbon button {name} has no accessible bounds"));
+        assert!(bounds.x0 >= 0. && bounds.x1 <= f64::from(size[0]));
+        summary.insert(format!("{tab:?}-formwork-button"), json!({
+            "controls": 1,
+            "items": [{"role": "Button", "name": name, "bounds": [bounds.x0, bounds.y0, bounds.x1, bounds.y1]}]
+        }));
+    }
     std::fs::write(
         out_dir().join("accessibility-tree.json"),
         serde_json::to_string_pretty(&summary).unwrap(),

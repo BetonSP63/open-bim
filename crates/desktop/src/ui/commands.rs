@@ -58,6 +58,7 @@ pub enum Cmd {
     FormworkPanels,
     FormworkProps,
     FormworkSchedule,
+    FormworkDrawing,
     Item,
     Families,
     AddedMaterial,
@@ -672,6 +673,13 @@ pub const ALL: &[Spec] = &[
         category: "Опалубка",
         shortcut: None,
         keywords: "стойки опоры подпорки перекрытие",
+    },
+    Spec {
+        cmd: Cmd::FormworkDrawing,
+        label: "Чертёж опалубки",
+        category: "Опалубка",
+        shortcut: None,
+        keywords: "чертёж опалубка схема раскладка щиты стойки formwork",
     },
     Spec {
         cmd: Cmd::FormworkSchedule,

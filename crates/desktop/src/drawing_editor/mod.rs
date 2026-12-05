@@ -260,6 +260,24 @@ impl DrawingEditor {
         self.create(editor, drawing)
     }
 
+    pub fn create_formwork(&mut self, editor: &mut Editor) -> Result<(), String> {
+        let project = editor.document.project();
+        let id = ObjectId(project.next_id);
+        let selected: Vec<_> = editor.selected.iter().copied().collect();
+        let objects = if selected.is_empty() {
+            selected
+        } else {
+            let hosts = open_bim_model::formwork::hosts(project, &selected);
+            if hosts.is_empty() {
+                return Err("У выбранных деталей нет щитов опалубки".into());
+            }
+            hosts.into_iter().collect()
+        };
+        let drawing =
+            open_bim_drawings::formwork_drawing(project, id, objects, &format!("КЖ-{}", id.0))?;
+        self.create(editor, drawing)
+    }
+
     /// КЖ sheet of the selected slab, beam, column or wall.
     pub fn create_reinforcement(&mut self, editor: &mut Editor) -> Result<(), String> {
         let project = editor.document.project();
@@ -520,6 +538,9 @@ impl DrawingEditor {
             return Err("Удалите размеры с потерянными привязками перед обновлением".into());
         }
         let fresh = open_bim_drawings::updated(project, &d);
+        if matches!(d.kind, DrawingKind::Formwork { .. }) {
+            open_bim_drawings::generate(project, &fresh)?;
+        }
         self.replace(editor, "обновлён по модели", fresh)
     }
 
@@ -586,6 +607,7 @@ impl DrawingEditor {
             DrawingKind::Multi { .. } => "Комплексный",
             DrawingKind::Reinforcement { .. } => "КЖ",
             DrawingKind::PrecastLayout { .. } => "Схема сборных элементов",
+            DrawingKind::Formwork { .. } => "Чертёж опалубки",
         }
     }
 }

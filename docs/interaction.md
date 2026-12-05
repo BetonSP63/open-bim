@@ -25,6 +25,10 @@ selected slab, beam, column or wall.
 sheets, precast arrangement and concrete general arrangement together as
 КЖ; its PDF package follows that set's sheet order (see `docs/rebar.md`).
 
+| Command | Ribbon tabs | Result |
+| --- | --- | --- |
+| Чертёж опалубки | ОПАЛУБКА, Чертежи | КЖ soffit plans and face elevations, panel and prop schedules. Also available in command search; see [formwork](concrete.md). |
+
 ## Saving and closing
 
 Windows-specific controls and first-launch behaviour are documented in

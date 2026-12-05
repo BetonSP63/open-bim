@@ -389,3 +389,32 @@ pub fn precast(rows: &[open_bim_model::precast::PrecastRow]) -> String {
         }),
     )
 }
+
+/// Formwork registers, using exactly the sheet's cells for the given hosts.
+pub fn formwork(project: &open_bim_model::Project, objects: &[open_bim_model::ObjectId]) -> String {
+    use open_bim_model::formwork::*;
+    let rows = marked_schedule(project, objects);
+    let mut out = String::from("\u{feff}");
+    for (title, section) in [
+        (
+            "Ведомость щитов",
+            table(&PANEL_HEADERS, rows.panel_cells().map(Vec::from)),
+        ),
+        (
+            "Ведомость стоек",
+            table(&PROP_HEADERS, rows.prop_cells().map(Vec::from)),
+        ),
+        (
+            "Площадь опалубки по деталям",
+            table(
+                &AREA_HEADERS,
+                rows.area_cells(project).into_iter().map(Vec::from),
+            ),
+        ),
+    ] {
+        out.push_str(title);
+        out.push_str("\r\n");
+        out.push_str(section.trim_start_matches('\u{feff}'));
+    }
+    out
+}
