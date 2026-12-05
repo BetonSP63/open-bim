@@ -15,9 +15,10 @@ pub enum KeyTips {
     Buttons,
 }
 
+const RU: &str = "ЙЦУКЕНГШЩЗХЪФЫВАПРОЛДЖЭЯЧСМИТЬБЮ";
+
 /// Latin key at the same position as a Russian letter (ЙЦУКЕН ↔ QWERTY).
 pub fn latin_of(c: char) -> Option<char> {
-    const RU: &str = "ЙЦУКЕНГШЩЗХЪФЫВАПРОЛДЖЭЯЧСМИТЬБЮ";
     const EN: &str = "QWERTYUIOP[]ASDFGHJKL;'ZXCVBNM,.";
     RU.chars()
         .position(|r| r == c)
@@ -41,11 +42,10 @@ pub fn tab_tip(tab: RibbonTab) -> Option<char> {
     }
 }
 
-/// One distinct letter per available button: the first unused letter of its
-/// caption, else a digit.
+/// One distinct tip per available button: prefer a caption letter, then a
+/// digit, then any available physical letter key on a crowded tab.
 pub fn button_tips(items: &[&Item]) -> Vec<Option<char>> {
     let mut used: Vec<char> = Vec::new();
-    let mut digit = 1;
     items
         .iter()
         .map(|it| {
@@ -56,11 +56,12 @@ pub fn button_tips(items: &[&Item]) -> Vec<Option<char>> {
                 .filter(|c| c.is_alphabetic())
                 .map(|c| c.to_uppercase().next().unwrap_or(c))
                 .find(|c| !used.contains(c) && latin_of(*c).is_some());
-            let tip = letter.unwrap_or_else(|| {
-                let d = char::from_digit(digit % 10, 10).unwrap_or('0');
-                digit += 1;
-                d
-            });
+            let tip = letter.or_else(|| {
+                "1234567890"
+                    .chars()
+                    .chain(RU.chars())
+                    .find(|c| !used.contains(c))
+            })?;
             used.push(tip);
             Some(tip)
         })

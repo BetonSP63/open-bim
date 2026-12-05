@@ -2115,6 +2115,13 @@ impl Workbench {
                     .create_general(&mut self.editor, SheetSize::A1);
                 report(r, self);
             }
+            Cmd::FormworkDrawing => {
+                let r = self.drawings.create_formwork(&mut self.editor);
+                if r.is_ok() {
+                    self.mode = Mode::Drawings;
+                }
+                report(r, self);
+            }
             Cmd::PrecastDrawing => {
                 let r = self.drawings.create_precast(&mut self.editor);
                 if r.is_ok() {

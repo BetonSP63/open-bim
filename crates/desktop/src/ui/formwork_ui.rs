@@ -148,7 +148,7 @@ impl Workbench {
                     )));
                 }
                 ui.separator();
-                let rows = fw::schedule(project);
+                let rows = open_bim_model::formwork::schedule(project);
                 egui::ScrollArea::vertical()
                     .max_height(300.)
                     .show(ui, |ui| {

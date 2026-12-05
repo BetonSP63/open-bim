@@ -389,6 +389,7 @@ pub fn groups(tab: RibbonTab) -> Vec<(&'static str, Vec<Item>)> {
                     small(Cmd::AssemblyDrawing, Icon::Drawing, "Чертёж сборки"),
                     small(Cmd::GeneralDrawing, Icon::Drawing, "Чертёж общего вида"),
                     small(Cmd::RebarDrawing, Icon::Drawing, "Чертёж КЖ"),
+                    small(Cmd::FormworkDrawing, Icon::Drawing, "Чертёж опалубки"),
                     small(
                         Cmd::PrecastDrawing,
                         Icon::Drawing,
@@ -529,6 +530,7 @@ pub fn groups(tab: RibbonTab) -> Vec<(&'static str, Vec<Item>)> {
                 item(Cmd::FormworkPanels, Icon::Panel, "Щиты опалубки"),
                 item(Cmd::FormworkProps, Icon::Column, "Опоры"),
                 small(Cmd::FormworkSchedule, Icon::Report, "Ведомость опалубки"),
+                small(Cmd::FormworkDrawing, Icon::Drawing, "Чертёж опалубки"),
             ],
         )],
     }

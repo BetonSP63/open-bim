@@ -3,7 +3,9 @@
 //! dimension anchors and object fingerprints used for up-to-date checks.
 pub mod conventions;
 pub mod font;
+pub mod formwork;
 pub mod general_data;
+pub use formwork::formwork_drawing;
 mod member_rebar;
 mod pour_marks;
 mod precast;
@@ -180,6 +182,7 @@ pub fn drawing_basis(project: &Project, kind: &DrawingKind) -> Result<Basis, Err
     let part = match kind {
         DrawingKind::General { .. }
         | DrawingKind::PrecastLayout { .. }
+        | DrawingKind::Formwork { .. }
         | DrawingKind::GeneralData { .. }
         | DrawingKind::Multi { .. } => return Ok(world),
         DrawingKind::Part { part } | DrawingKind::Reinforcement { part } => *part,
@@ -287,6 +290,9 @@ pub fn drawing_parts(project: &Project, kind: &DrawingKind) -> Vec<ObjectId> {
                 parts.extend(drawing_parts(project, &DrawingKind::Assembly { assembly }));
             }
         }
+        DrawingKind::Formwork { objects } => {
+            parts.extend(open_bim_model::formwork::hosts(project, objects))
+        }
         DrawingKind::GeneralData { .. } => {}
         DrawingKind::Multi { objects } => {
             for o in objects {
@@ -327,6 +333,11 @@ pub fn referenced_objects(project: &Project, drawing: &Drawing) -> BTreeSet<Obje
             set.extend(objects);
             set.extend(project.axes.keys().copied());
             set
+        }
+        DrawingKind::Formwork { objects } => {
+            let mut ids = open_bim_model::formwork::hosts(project, objects);
+            ids.extend(objects);
+            ids
         }
         // The general notes state the model mass.
         DrawingKind::GeneralData { .. } => project.elements.keys().copied().collect(),
@@ -472,6 +483,32 @@ pub fn status(project: &Project, drawing: &Drawing) -> Status {
 }
 
 fn kzh_set_fingerprint(project: &Project, drawing: &Drawing) -> Option<String> {
+    if let DrawingKind::Formwork { objects } = &drawing.kind {
+        use open_bim_model::formwork;
+        let hosts = formwork::hosts(project, objects);
+        let rows = formwork::marked_schedule(project, objects);
+        let panels = project
+            .concrete
+            .forms
+            .iter()
+            .filter(|f| hosts.contains(&f.host))
+            .map(|f| (f, rows.panel_mark(f)))
+            .collect::<Vec<_>>();
+        let props = project
+            .concrete
+            .props
+            .iter()
+            .filter(|p| hosts.contains(&p.host))
+            .map(|p| (p, rows.prop_mark(p)))
+            .collect::<Vec<_>>();
+        let bytes = serde_json::to_vec(&(panels, props)).ok()?;
+        return Some(
+            Sha256::digest(bytes)
+                .iter()
+                .map(|b| format!("{b:02x}"))
+                .collect(),
+        );
+    }
     if !matches!(&drawing.kind, DrawingKind::GeneralData { mark } if mark == "КЖ") {
         return None;
     }
@@ -1132,7 +1169,9 @@ pub fn set_mark(kind: &DrawingKind) -> &'static str {
         DrawingKind::GeneralData { mark } if mark == "КМД" => "КМД",
         DrawingKind::GeneralData { mark } if mark == "КЖ" => "КЖ",
         DrawingKind::GeneralData { .. } => "КМ",
-        DrawingKind::Reinforcement { .. } | DrawingKind::PrecastLayout { .. } => "КЖ",
+        DrawingKind::Reinforcement { .. }
+        | DrawingKind::PrecastLayout { .. }
+        | DrawingKind::Formwork { .. } => "КЖ",
     }
 }
 
@@ -1590,7 +1629,7 @@ pub fn generate(project: &Project, drawing: &Drawing) -> Result<Sheet, Error> {
             flat_projects.insert(view.id, stock);
         }
     }
-    let dimensions: Vec<DimensionGraphic> = drawing
+    let mut dimensions: Vec<DimensionGraphic> = drawing
         .dimensions
         .iter()
         .map(|d| {
@@ -1970,6 +2009,13 @@ pub fn generate(project: &Project, drawing: &Drawing) -> Result<Sheet, Error> {
         let (lines, texts) = rebar_drawing::schedules_and_notes(project, part, size, title_area);
         frame.extend(lines);
         labels.extend(texts);
+    }
+    if let DrawingKind::Formwork { objects } = &drawing.kind {
+        let c = formwork::content(project, drawing, objects, title_area)?;
+        views.extend(c.views);
+        dimensions.extend(c.dimensions);
+        frame.extend(c.lines);
+        labels.extend(c.labels);
     }
     // Changed areas (appendix Л): a thin closed contour, the designation
     // «change.area» in a parallelogram outside it with a thin leader.

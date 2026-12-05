@@ -55,6 +55,8 @@ pub enum DrawingKind {
     General { objects: Vec<ObjectId> },
     /// Arrangement of the listed precast cast units (empty = all precast units).
     PrecastLayout { objects: Vec<ObjectId> },
+    /// Formed hosts, or all hosts with panels when empty.
+    Formwork { objects: Vec<ObjectId> },
     /// Single-part fabrication drawing in the part frame.
     Part { part: ObjectId },
     /// Assembly drawing in the main part frame.
@@ -291,13 +293,16 @@ impl Drawing {
         if !standard_scale(self.scale) {
             return invalid("масштаб не из ряда ГОСТ 2.302");
         }
-        let sheet_list = matches!(self.kind, DrawingKind::GeneralData { .. });
+        let generated = matches!(
+            self.kind,
+            DrawingKind::GeneralData { .. } | DrawingKind::Formwork { .. }
+        );
         if let DrawingKind::GeneralData { mark } = &self.kind
             && !SET_MARKS.contains(&mark.as_str())
         {
             return invalid("марка комплекта общих данных — КМ, КМД или КЖ");
         }
-        if (self.views.is_empty() && !sheet_list)
+        if (self.views.is_empty() && !generated)
             || self.views.len() > 64
             || self.dimensions.len() > MAX_DRAWING_ITEMS
             || self.texts.len() > MAX_DRAWING_ITEMS
@@ -305,8 +310,9 @@ impl Drawing {
         {
             return invalid("количество видов, размеров или текстов");
         }
-        if let DrawingKind::General { objects } | DrawingKind::PrecastLayout { objects } =
-            &self.kind
+        if let DrawingKind::General { objects }
+        | DrawingKind::PrecastLayout { objects }
+        | DrawingKind::Formwork { objects } = &self.kind
             && objects.len() > 1_000_000
         {
             return invalid("количество объектов");

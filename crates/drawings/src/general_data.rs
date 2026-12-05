@@ -203,6 +203,7 @@ pub fn elements(project: &Project, drawing: &Drawing) -> Result<Vec<Table>, Erro
                 DrawingKind::General { .. } if mark == "КЖ" => return None,
                 DrawingKind::General { .. } => "Спецификация металлопроката".to_string(),
                 DrawingKind::PrecastLayout { .. } => "Спецификация сборных элементов".into(),
+                DrawingKind::Formwork { .. } => "Ведомость щитов и стоек опалубки".into(),
                 DrawingKind::Reinforcement { .. } => format!("Ведомость деталей. {}", d.title),
                 DrawingKind::Assembly { .. } => format!("Спецификация. {}", d.title),
                 _ => return None,

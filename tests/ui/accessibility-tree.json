@@ -3099,6 +3099,36 @@
       }
     ]
   },
+  "Drawings-formwork-button": {
+    "controls": 1,
+    "items": [
+      {
+        "bounds": [
+          295.15625,
+          75.0,
+          371.46875,
+          105.0
+        ],
+        "name": "Чертёж опалубки",
+        "role": "Button"
+      }
+    ]
+  },
+  "Formwork-formwork-button": {
+    "controls": 1,
+    "items": [
+      {
+        "bounds": [
+          219.46875,
+          85.0,
+          295.78125,
+          115.0
+        ],
+        "name": "Чертёж опалубки",
+        "role": "Button"
+      }
+    ]
+  },
   "Model-1280x800": {
     "controls": 121,
     "items": [

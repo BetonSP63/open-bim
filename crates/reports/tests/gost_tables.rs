@@ -201,6 +201,7 @@ fn reference_sheets_for_the_independent_check() {
                 DrawingKind::Multi { .. } => "kmd-multi",
                 DrawingKind::Reinforcement { .. } => "kj-slab",
                 DrawingKind::PrecastLayout { .. } => "kj-precast",
+                DrawingKind::Formwork { .. } => "kj-formwork",
             };
             (d.id, name)
         })

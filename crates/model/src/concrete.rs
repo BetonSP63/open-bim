@@ -722,6 +722,9 @@ pub struct FormPanel {
     pub v: [f64; 3],
     pub width: f64,
     pub height: f64,
+    /// Nominal width and height from the tiling settings, not the cut size.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_size_mm: Option<[f64; 2]>,
 }
 
 impl FormPanel {
@@ -877,6 +880,11 @@ impl Concrete {
             let unit = |a: [f64; 3]| (a.iter().map(|x| x * x).sum::<f64>() - 1.).abs() < 1e-6;
             if !finite(&f.origin.0) || !unit(f.u) || !unit(f.v) {
                 return bad("Щит опалубки: неверное положение");
+            }
+            if f.source_size_mm
+                .is_some_and(|d| d.iter().any(|v| !(100.0..=20_000.).contains(v)))
+            {
+                return bad("Щит опалубки: неверные размеры в настройках");
             }
             if !(f.width > 0. && f.height > 0. && f.width <= 1e6 && f.height <= 1e6) {
                 return bad("Щит опалубки: размеры должны быть положительными");

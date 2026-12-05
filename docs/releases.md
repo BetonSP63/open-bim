@@ -1,5 +1,11 @@
 # Releases
 
+## 0.2.15 — development
+
+Not a packaged GitHub Release. Adds КЖ formwork drawings with soffit
+plans, developed views, panel and prop marks and schedules, and
+PDF/DXF/CSV output.
+
 ## 0.2.14 — development
 
 Not a packaged GitHub Release. Verifies every steel section and steel grade

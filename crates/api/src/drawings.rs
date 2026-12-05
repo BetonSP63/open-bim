@@ -156,7 +156,9 @@ impl Session {
             Some(n) => n.to_string(),
             None if matches!(
                 kind,
-                DrawingKind::Reinforcement { .. } | DrawingKind::PrecastLayout { .. }
+                DrawingKind::Reinforcement { .. }
+                    | DrawingKind::PrecastLayout { .. }
+                    | DrawingKind::Formwork { .. }
             ) =>
             {
                 format!("КЖ-{}", id.0)
@@ -173,6 +175,9 @@ impl Session {
             }
             DrawingKind::PrecastLayout { objects } => {
                 open_bim_drawings::precast_drawing(p, id, objects, &number)
+            }
+            DrawingKind::Formwork { objects } => {
+                open_bim_drawings::formwork_drawing(p, id, objects, &number)
             }
             DrawingKind::GeneralData { mark } => {
                 open_bim_drawings::general_data_drawing(p, id, &mark)
