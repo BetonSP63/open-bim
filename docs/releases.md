@@ -1,5 +1,10 @@
 # Releases
 
+## 0.2.10 — development
+
+Not a packaged GitHub Release. Adds DWG AutoCAD 2004 (AC1018) export from
+the drawing editor, document manager and batch API.
+
 ## 0.2.9 — development
 
 Not a packaged GitHub Release. Adds DSTV bend axes (KA block), blind round
