@@ -9,8 +9,8 @@ pub use glam::{DMat4, DVec2, DVec3};
 pub use gpu::{GpuRenderer, ViewportCallback};
 pub use scene::Appearance;
 pub use scene::{
-    Bounds, ClipPlane, Display, DisplayMesh, Hit, Instance, RenderMode, Scene, TransparencyScope,
-    ViewState, class_color, feature_edges,
+    Bounds, ClipPlane, Display, DisplayMesh, Hit, Instance, MAX_BCF_PLANES, RenderMode, Scene,
+    TransparencyScope, ViewState, class_color, feature_edges,
 };
 
 #[derive(Debug)]

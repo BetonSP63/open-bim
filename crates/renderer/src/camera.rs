@@ -21,6 +21,9 @@ pub struct Camera {
     pub pitch: f64,
     pub orthographic: bool,
     pub ortho_height: f64,
+    pub fov_degrees: f64,
+    /// A fixed roll reference for imported viewpoints.
+    pub up_override: Option<DVec3>,
     /// Model extent (parts and grid): the clip planes always enclose it, so
     /// zooming in never cuts the model away.
     pub extent: Option<Bounds>,
@@ -37,6 +40,8 @@ impl Default for Camera {
             pitch: 0.52,
             orthographic: false,
             ortho_height: 9000.0,
+            fov_degrees: 45.0,
+            up_override: None,
             extent: None,
         }
     }
@@ -50,7 +55,13 @@ impl Camera {
                 self.pitch.sin(),
             ) * self.distance
     }
-    fn up(&self) -> DVec3 {
+    pub fn up(&self) -> DVec3 {
+        if let Some(up) = self.up_override {
+            let forward = (self.target - self.eye()).normalize_or_zero();
+            if let Some(up) = (up - forward * forward.dot(up)).try_normalize() {
+                return up;
+            }
+        }
         if self.pitch.cos().abs() < 1e-5 {
             DVec3::Y
         } else {
@@ -77,7 +88,12 @@ impl Camera {
                 near,
             )
         } else {
-            glam::dcamera::rh::proj::directx::perspective(45_f64.to_radians(), aspect, far, near)
+            glam::dcamera::rh::proj::directx::perspective(
+                self.fov_degrees.to_radians(),
+                aspect,
+                far,
+                near,
+            )
         };
         projection * view
     }
@@ -117,10 +133,16 @@ impl Camera {
         self.extent = Some(bounds);
         self.target = (bounds.min + bounds.max) * 0.5;
         let radius = ((bounds.max - bounds.min).length() * 0.5).max(100.0);
-        self.distance = (radius / (22.5_f64.to_radians().tan()) * 1.3).clamp(1.0, 1e9);
+        self.distance =
+            (radius / ((self.fov_degrees * 0.5).to_radians().tan()) * 1.3).clamp(1.0, 1e9);
         self.ortho_height = (radius * 2.6).clamp(1.0, 1e9);
     }
+    pub fn reset_projection_parameters(&mut self) {
+        self.up_override = None;
+        self.fov_degrees = Self::default().fov_degrees;
+    }
     pub fn set_view(&mut self, view: NamedView) {
+        self.reset_projection_parameters();
         match view {
             NamedView::Isometric => {
                 self.yaw = -2.35;
@@ -270,7 +292,7 @@ impl Camera {
         let height = if self.orthographic {
             self.ortho_height
         } else {
-            2.0 * self.distance * 22.5_f64.to_radians().tan()
+            2.0 * self.distance * (self.fov_degrees * 0.5).to_radians().tan()
         };
         self.target += (-dx * right + dy * up) * height / viewport_height;
     }

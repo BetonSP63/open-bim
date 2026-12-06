@@ -3129,6 +3129,21 @@
       }
     ]
   },
+  "Manage-bcf-topics-button": {
+    "controls": 1,
+    "items": [
+      {
+        "bounds": [
+          498.125,
+          85.0,
+          581.84375,
+          115.0
+        ],
+        "name": "Замечания (BCF)",
+        "role": "Button"
+      }
+    ]
+  },
   "Manage-reference-models-button": {
     "controls": 1,
     "items": [

@@ -185,18 +185,22 @@ fn every_control_has_an_accessible_name_and_fits_both_window_sizes() {
             run(&ctx, &mut b, size, vec![]);
         }
         let t = tree(&run(&ctx, &mut b, size, vec![]));
-        let name = "Опорные модели";
-        let bounds = t
-            .nodes
-            .values()
-            .find(|n| n.role() == Role::Button && t.name(n) == name)
-            .and_then(|n| n.bounds())
-            .expect("reference models ribbon button");
-        assert!(bounds.x0 >= 0. && bounds.x1 <= f64::from(size[0]));
-        summary.insert("Manage-reference-models-button".into(), json!({
+        for (key, name) in [
+            ("Manage-reference-models-button", "Опорные модели"),
+            ("Manage-bcf-topics-button", "Замечания (BCF)"),
+        ] {
+            let bounds = t
+                .nodes
+                .values()
+                .find(|n| n.role() == Role::Button && t.name(n) == name)
+                .and_then(|n| n.bounds())
+                .expect("coordination ribbon button");
+            assert!(bounds.x0 >= 0. && bounds.x1 <= f64::from(size[0]));
+            summary.insert(key.into(), json!({
             "controls": 1,
             "items": [{"role": "Button", "name": name, "bounds": [bounds.x0,bounds.y0,bounds.x1,bounds.y1]}]
         }));
+        }
     }
     std::fs::write(
         out_dir().join("accessibility-tree.json"),
@@ -291,6 +295,7 @@ fn commands_are_named_unique_searchable_and_not_stubs() {
             b.tools.focus_property,
             b.swept_dialog.is_some(),
             b.references.open,
+            b.bcf.open,
         );
         let request = b.execute(spec.cmd);
         let after = (
@@ -303,6 +308,7 @@ fn commands_are_named_unique_searchable_and_not_stubs() {
             b.tools.focus_property,
             b.swept_dialog.is_some(),
             b.references.open,
+            b.bcf.open,
         );
         let effect = request.is_some()
             || before != after

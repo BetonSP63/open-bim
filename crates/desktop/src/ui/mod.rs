@@ -4,6 +4,7 @@
 pub mod analysis_ui;
 pub mod auto_connections;
 pub mod batch;
+pub mod bcf_topics;
 pub mod catalog_picker;
 pub mod chrome;
 pub mod close;
@@ -86,6 +87,11 @@ pub enum Request {
     CenterAt(open_bim_renderer::DVec3),
     /// «Снимок экрана»: save the 3D view as a PNG image.
     Screenshot,
+    BcfFile {
+        import: bool,
+    },
+    CaptureBcf(Option<Box<open_bim_coordination::ReferenceConflict>>),
+    RestoreBcf(Box<open_bim_model::bcf::Viewpoint>),
     /// «Визуализатор»: ray-trace the current view in the background.
     Visualize(open_bim_renderer::visualize::Settings),
 }
@@ -342,6 +348,7 @@ pub struct Workbench {
     pub rebar: rebar_ui::RebarUi,
     pub formwork: formwork_ui::FormworkUi,
     pub references: reference_models::ReferencesUi,
+    pub bcf: bcf_topics::BcfUi,
     pub shapes: crate::interaction::items::ShapesWindow,
     pub families: crate::interaction::families::FamiliesWindow,
     pub family_editor: crate::interaction::family_editor::FamilyEditor,
@@ -495,6 +502,7 @@ impl Workbench {
             rebar: Default::default(),
             formwork: Default::default(),
             references: Default::default(),
+            bcf: Default::default(),
             shapes: Default::default(),
             section_editor: Default::default(),
             families: Default::default(),
@@ -769,6 +777,7 @@ impl Workbench {
                     }
                     self.set_project_path(path.clone());
                     self.reset_reference_view();
+                    self.bcf = Default::default();
                     self.drawings = DrawingEditor::new();
                     self.reports.reports = None;
                     self.reload_model_views();
@@ -966,6 +975,9 @@ impl Workbench {
             Cmd::ExportNc => return Some(Request::Action(Action::ExportNc)),
             Cmd::ImportIfc => return Some(Request::Action(Action::ImportIfc)),
             Cmd::ReferenceModels => self.references.open = true,
+            Cmd::BcfTopics => self.bcf.open = true,
+            Cmd::ImportBcf => return Some(Request::BcfFile { import: true }),
+            Cmd::ExportBcf => return Some(Request::BcfFile { import: false }),
             Cmd::ModeModel => self.mode = Mode::Model,
             Cmd::ModeDrawings => self.mode = Mode::Drawings,
             Cmd::ModeReports => self.mode = Mode::Reports,
@@ -3592,7 +3604,8 @@ impl Workbench {
     pub fn panels(&mut self, ui: &mut egui::Ui) -> Vec<Request> {
         let ctx = ui.ctx().clone();
         let mut requests = Vec::new();
-        self.reference_window(&ctx);
+        self.reference_window(&ctx, &mut requests);
+        self.bcf_window(&ctx, &mut requests);
         if let Some(request) = self.sync_model_views() {
             requests.push(request);
         }

@@ -53,3 +53,13 @@ dev-dependency `open-bim-nc` для теста `independent_reader`; в пост
 и в репозитории не хранится. Код импортёра NC1 DraftCraft (Apache-2.0 / MIT)
 прочитан как свидетельство трактовки DSTV и не копируется. Подробности —
 `tests/nc_flow/VERIFICATION.md`.
+
+## Замечания BCF
+
+`open-bim-bcf`: `zip = "=9.9.0"` (MIT, только Deflate через существующую `flate2 = "=1.1.10"`
+с прежним Rust-бэкендом; сжатие PDF не меняется),
+`roxmltree = "=0.21.2"` (MIT OR Apache-2.0) и `quick-xml = "=0.41.0"` (MIT),
+для чтения и записи XML без DTD. В desktop `uuid = "=1.28.0"` (MIT OR
+Apache-2.0) выдаёт UUID v4, `jiff = "=1.1.0"` (Unlicense OR MIT) записывает
+UTC. Независимая сверка схем и внешнего примера не входит в поставку:
+[установка и команда проверки](help/bcf.md#независимая-сверка-xsd-и-внешнего-образца).

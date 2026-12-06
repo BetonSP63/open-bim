@@ -659,6 +659,7 @@ impl Desktop {
                 request,
                 Request::Fit
                     | Request::ApplyView(_)
+                    | Request::RestoreBcf(_)
                     | Request::FitSelected
                     | Request::ToggleProjection
                     | Request::View(_)
@@ -685,6 +686,28 @@ impl Desktop {
                         self.bench.tools.message = Some("Предыдущего вида нет".into());
                     }
                 },
+                Request::BcfFile { import } => self.bench.bcf_file_dialog(import),
+                Request::CaptureBcf(clash) => {
+                    let aspect = self.viewport.map_or(1.0, |rect| {
+                        (f64::from(rect.width()) / f64::from(rect.height().max(1.0))).max(0.01)
+                    });
+                    self.bench.bcf.message = self
+                        .bench
+                        .issue_from_view(
+                            &self.scene,
+                            &self.camera,
+                            &self.view,
+                            aspect,
+                            clash.as_deref(),
+                        )
+                        .map_or_else(|e| e, |_| "Замечание создано".into());
+                }
+                Request::RestoreBcf(view) => {
+                    self.bench.bcf.message = self
+                        .bench
+                        .apply_bcf(&mut self.camera, *view)
+                        .map_or_else(|e| e, |()| "Ракурс открыт".into());
+                }
                 Request::Screenshot => match self.viewport {
                     Some(rect) => {
                         let path = open_bim_desktop::ui::view_tools::screenshot_path(
@@ -714,6 +737,8 @@ impl Desktop {
                 Request::Action(action) => self.action(action),
                 Request::Fit => self.fit(),
                 Request::ApplyView(view) => {
+                    self.bench.clear_bcf_view();
+                    self.camera.reset_projection_parameters();
                     self.camera.yaw = view.yaw;
                     self.camera.pitch = view.pitch;
                     self.camera.orthographic = view.orthographic;
@@ -746,6 +771,7 @@ impl Desktop {
                 }
                 Request::ToggleProjection => self.camera.orthographic = !self.camera.orthographic,
                 Request::ClipAt(point) => {
+                    self.bench.clear_bcf_view();
                     self.bench.clip[0] = Some(open_bim_desktop::ui::clip_facing(
                         self.camera.eye(),
                         self.camera.target,
@@ -1023,6 +1049,7 @@ impl eframe::App for Desktop {
             .references
             .selected_viewport()
             .or_else(|| self.bench.editor.selected.first().copied());
+        self.bench.bcf_view_state(&mut self.view);
         egui::CentralPanel::default().show(ui, |ui| {
             if self.bench.central(ui) {
                 return;

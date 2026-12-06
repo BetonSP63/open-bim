@@ -1,5 +1,12 @@
 # Releases
 
+## 0.2.20 — development
+
+Not a packaged GitHub Release. Adds BCF 2.1/3.0 topic interchange, clash and
+selection capture, comments, snapshots and camera restoration. Topics stay
+in project format 3 and survive IFC link updates by GlobalId; removed
+components are reported without deleting the topic. No BCF server sync.
+
 ## 0.2.19 — development
 
 Не оформленный GitHub Release. Решение владельца от 6 декабря 2026 года:

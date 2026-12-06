@@ -1,0 +1,17 @@
+[package]
+name = "open-bim-bcf"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+open-bim-model.workspace = true
+quick-xml = "=0.41.0"
+roxmltree = "=0.21.2"
+# Keep the workspace's existing Deflate backend: switching it changes PDF bytes.
+flate2 = "=1.1.10"
+zip = { version = "=9.9.0", default-features = false, features = ["deflate-flate2"] }
+
+[lints]
+workspace = true
