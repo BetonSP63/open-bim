@@ -1,5 +1,11 @@
 # Releases
 
+## 0.2.17 — development
+
+Not a packaged GitHub Release. Adds linked, read-only IFC reference models
+with shared coordinates, GlobalId updates and clash checking. Project format
+3 stores reference links; files of format 2 still open. BCF remains in #107.
+
 ## 0.2.16 — development
 
 Not a packaged GitHub Release. NC/DSTV (#104): rectangular cuts through

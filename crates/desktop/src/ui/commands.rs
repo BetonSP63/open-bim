@@ -162,6 +162,7 @@ pub enum Cmd {
     ExportIfc43,
     ExportNc,
     ImportIfc,
+    ReferenceModels,
     DocumentManager,
     DrawingWizard,
     Plugins,
@@ -337,6 +338,13 @@ pub const ALL: &[Spec] = &[
         category: "Файл",
         shortcut: s(CMD, Key::I),
         keywords: "ifc обмен загрузить импорт модели внешних программ ifc2x3 ifc4x3",
+    },
+    Spec {
+        cmd: Cmd::ReferenceModels,
+        label: "Опорные модели",
+        category: "Обмен",
+        shortcut: None,
+        keywords: "связь ссылка связанный reference IFC обновить общие координаты",
     },
     Spec {
         cmd: Cmd::Undo,

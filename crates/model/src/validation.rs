@@ -155,6 +155,13 @@ impl Project {
                 Ok(())
             }
         };
+        if let Some(crs) = &self.reference_crs {
+            crs.validate()?;
+        }
+        for reference in &self.references {
+            register(reference.id, reference.id)?;
+            reference.validate()?;
+        }
         let mut generated = BTreeSet::new();
         for (key, connection) in &self.connections {
             register(*key, connection.id)?;

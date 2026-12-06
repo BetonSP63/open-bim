@@ -251,6 +251,7 @@ impl Desktop {
         if let Some(path) = project_path {
             bench.set_project_path(path.into());
         }
+        let scene = bench.reference_scene(scene);
         if let Some(mode) = options.display {
             bench.display.mode = mode;
         }
@@ -753,8 +754,8 @@ impl Desktop {
                 }
                 Request::View(view) => self.camera.set_view(view),
                 Request::Loaded(scene) => {
-                    self.bench.objects = scene.instances.len();
-                    self.scene = scene;
+                    self.scene = self.bench.reference_scene(scene);
+                    self.bench.objects = self.scene.instances.len();
                     let view = self.bench.views[self.bench.active_view].clone();
                     self.camera.yaw = view.yaw;
                     self.camera.pitch = view.pitch;
@@ -980,6 +981,7 @@ impl eframe::App for Desktop {
             ctx.request_repaint();
             return;
         }
+        self.scene = self.bench.reference_scene(self.scene.clone());
         let representation = self
             .bench
             .applied_representation(Arc::as_ptr(&self.scene) as usize);
@@ -1016,7 +1018,11 @@ impl eframe::App for Desktop {
         if *self.view.selected_ids != self.bench.editor.selected {
             self.view.selected_ids = Arc::new(self.bench.editor.selected.clone());
         }
-        self.view.selected = self.bench.editor.selected.first().copied();
+        self.view.selected = self
+            .bench
+            .references
+            .selected_viewport()
+            .or_else(|| self.bench.editor.selected.first().copied());
         egui::CentralPanel::default().show(ui, |ui| {
             if self.bench.central(ui) {
                 return;

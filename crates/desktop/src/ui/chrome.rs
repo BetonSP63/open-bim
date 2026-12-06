@@ -336,6 +336,17 @@ impl Workbench {
         axis: Option<ObjectId>,
         mode: crate::interaction::selection::Click,
     ) {
+        if let Some(key) = part
+            .and_then(|id| self.references.viewport_key(id))
+            .cloned()
+            && axis.is_none()
+        {
+            self.editor.selected.clear();
+            self.references.selected = Some(key);
+            self.side_panel = Some(SidePanel::Properties);
+            return;
+        }
+        self.references.selected = None;
         let project = self.editor.document.project();
         let allowed = |id: &ObjectId| {
             (self.select.grids && project.axes.contains_key(id))
@@ -1228,6 +1239,11 @@ impl Workbench {
                                 Some(SidePanel::Views) => self.views_panel(ui, requests),
                                 Some(SidePanel::Properties) if self.editor.active => {
                                     self.draft_pane(ui, requests)
+                                }
+                                Some(SidePanel::Properties)
+                                    if self.references.selected.is_some() =>
+                                {
+                                    self.references.properties(ui);
                                 }
                                 Some(SidePanel::Properties) if has_selection => {
                                     self.selection_pane(ui, requests)

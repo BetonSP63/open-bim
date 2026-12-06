@@ -10,9 +10,8 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-/// 2 — column ends bound to levels and member types. Version 1 files still
-/// load: the new fields default to empty.
-pub const FORMAT_VERSION: u32 = 2;
+/// 3 — linked IFC reference metadata; earlier fields retain canonical order.
+pub const FORMAT_VERSION: u32 = 3;
 pub const MAX_PROJECT_BYTES: u64 = 256 * 1024 * 1024;
 pub const MAX_JOURNAL_BYTES: u64 = 1024 * 1024 * 1024;
 pub const PROJECT_MAGIC: &str = "open-bim-project";
@@ -120,7 +119,7 @@ pub fn decode(bytes: &[u8]) -> Result<Project, PersistenceError> {
             }
             legacy.project
         }
-        1 | FORMAT_VERSION => {
+        1 | 2 | FORMAT_VERSION => {
             let envelope: Envelope = serde_json::from_slice(bytes)
                 .map_err(|e| PersistenceError::InvalidFormat(e.to_string()))?;
             let canonical = envelope.project.to_json()?;

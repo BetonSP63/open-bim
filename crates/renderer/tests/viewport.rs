@@ -182,3 +182,38 @@ fn fly_moves_eye_and_target_and_look_at_keeps_the_eye() {
     camera.look_at(camera.eye());
     assert_eq!(camera.target, before.target);
 }
+
+#[test]
+fn linked_50k_triangle_mesh_is_picked_without_altering_native_instances() {
+    use open_bim_renderer::DisplayMesh;
+    use std::sync::Arc;
+    let base = Scene::from_project(&overlap()).unwrap();
+    let mut positions = Vec::new();
+    let mut triangles = Vec::new();
+    for i in 0..50_000_u32 {
+        let x = f64::from(i % 250) * 2.;
+        let y = f64::from(i / 250) * 2.;
+        positions.extend([
+            DVec3::new(x, y, 0.),
+            DVec3::new(x + 1., y, 0.),
+            DVec3::new(x, y + 1., 0.),
+        ]);
+        triangles.push([i * 3, i * 3 + 1, i * 3 + 2]);
+    }
+    let id = ObjectId(u64::MAX);
+    let mesh = Arc::new(DisplayMesh {
+        positions,
+        triangles,
+    });
+    let origin = DVec3::new(1e9, -1e9, 200.);
+    let scene = base.with_external_meshes([(id, mesh, origin, [0.3, 0.7, 0.6, 0.5])]);
+    assert_eq!(base.instances.len(), 2);
+    assert_eq!(scene.instances.len(), 3);
+    for i in 0..16 {
+        let ray = Ray {
+            origin: origin + DVec3::new(f64::from(i) * 2. + 0.25, 0.25, 1000.),
+            direction: DVec3::NEG_Z,
+        };
+        assert_eq!(scene.pick(ray, &ViewState::default()), Some(id));
+    }
+}

@@ -412,7 +412,10 @@ impl GpuRenderer {
             let selected =
                 state.selected == Some(instance.id) || state.selected_ids.contains(&instance.id);
             let look = state.appearance.get(&instance.id);
-            let alpha = display.alpha(selected).min(look.map_or(1.0, |a| a.alpha));
+            let alpha = display
+                .alpha(selected)
+                .min(look.map_or(1.0, |a| a.alpha))
+                .min(instance.color[3]);
             let layer = usize::from(alpha < 1.0);
             let batch = &mut batches[mesh][layer];
             let frame = instance.frame;

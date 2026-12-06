@@ -174,6 +174,30 @@ fn every_control_has_an_accessible_name_and_fits_both_window_sizes() {
             "items": [{"role": "Button", "name": name, "bounds": [bounds.x0, bounds.y0, bounds.x1, bounds.y1]}]
         }));
     }
+    {
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        theme::apply(&ctx);
+        let mut b = bench();
+        b.ribbon_tab = open_bim_desktop::ui::chrome::RibbonTab::Manage;
+        let size = [1920., 1080.];
+        for _ in 0..3 {
+            run(&ctx, &mut b, size, vec![]);
+        }
+        let t = tree(&run(&ctx, &mut b, size, vec![]));
+        let name = "Опорные модели";
+        let bounds = t
+            .nodes
+            .values()
+            .find(|n| n.role() == Role::Button && t.name(n) == name)
+            .and_then(|n| n.bounds())
+            .expect("reference models ribbon button");
+        assert!(bounds.x0 >= 0. && bounds.x1 <= f64::from(size[0]));
+        summary.insert("Manage-reference-models-button".into(), json!({
+            "controls": 1,
+            "items": [{"role": "Button", "name": name, "bounds": [bounds.x0,bounds.y0,bounds.x1,bounds.y1]}]
+        }));
+    }
     std::fs::write(
         out_dir().join("accessibility-tree.json"),
         serde_json::to_string_pretty(&summary).unwrap(),
@@ -266,6 +290,7 @@ fn commands_are_named_unique_searchable_and_not_stubs() {
             b.job.is_some(),
             b.tools.focus_property,
             b.swept_dialog.is_some(),
+            b.references.open,
         );
         let request = b.execute(spec.cmd);
         let after = (
@@ -277,6 +302,7 @@ fn commands_are_named_unique_searchable_and_not_stubs() {
             b.job.is_some(),
             b.tools.focus_property,
             b.swept_dialog.is_some(),
+            b.references.open,
         );
         let effect = request.is_some()
             || before != after

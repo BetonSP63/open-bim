@@ -60,7 +60,7 @@ fn versioned_unicode_project_round_trip_preserves_identity_and_geometry() {
     assert_eq!(load(&path).unwrap(), project);
     let bytes = std::fs::read(&path).unwrap();
     let envelope: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
-    assert_eq!(envelope["format_version"], 2);
+    assert_eq!(envelope["format_version"], 3);
     assert_eq!(envelope["payload_sha256"].as_str().unwrap().len(), 64);
 }
 
@@ -253,4 +253,39 @@ fn cyrillic_folders_hold_saves_overwrites_and_autosave_journals() {
         .map(|e| e.unwrap().file_name().into_string().unwrap())
         .collect();
     assert_eq!(names.len(), 2, "temporary files left behind: {names:?}");
+}
+
+#[test]
+fn v2_loads_without_references_and_v3_round_trips_only_the_link() {
+    let v2 = include_str!("../../../tests/fixtures/projects/steel-frame-v1.obim").replacen(
+        "\"format_version\": 1",
+        "\"format_version\": 2",
+        1,
+    );
+    let mut project = decode(v2.as_bytes()).unwrap();
+    assert!(project.references.is_empty());
+    let id = project.allocate_id().unwrap();
+    project.references.push(ReferenceModel {
+        id,
+        name: "Смежники".into(),
+        path: PathBuf::from("references").join("КМ.ifc"),
+        sha256: "ab".repeat(32),
+        loaded_at: 123,
+        placement: ReferencePlacement {
+            offset_mm: [100., 250., 30.],
+            rotation_deg: 15.,
+            align_origin: false,
+        },
+        visible: false,
+        transparency: 0.6,
+        hidden_classes: ["IFCCOLUMN".into()].into(),
+    });
+    let encoded = encode(&project).unwrap();
+    let envelope: serde_json::Value = serde_json::from_slice(&encoded).unwrap();
+    let link = &envelope["project"]["references"][0];
+    assert_eq!(envelope["format_version"], 3);
+    assert!(link.get("mesh").is_none());
+    assert!(link.get("objects").is_none());
+    assert!(link["path"].as_str().unwrap().ends_with("КМ.ifc"));
+    assert_eq!(decode(&encoded).unwrap(), project);
 }

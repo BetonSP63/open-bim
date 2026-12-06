@@ -224,6 +224,10 @@ pub struct Project {
     /// entry is just itself.
     #[serde(default, skip_serializing_if = "crate::MemberTypes::is_default")]
     pub member_types: crate::MemberTypes,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub references: Vec<crate::ReferenceModel>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reference_crs: Option<crate::ReferenceCrs>,
 }
 
 impl Default for Project {
@@ -263,6 +267,8 @@ impl Default for Project {
             family_instances: BTreeMap::new(),
             level_ends: crate::LevelEnds::default(),
             member_types: crate::MemberTypes::default(),
+            references: Vec::new(),
+            reference_crs: None,
         }
     }
 }
@@ -296,6 +302,7 @@ impl Project {
             || self.plugins.contains_key(&id)
             || self.family_instances.contains_key(&id)
             || self.member_types.types.contains_key(&id)
+            || self.references.iter().any(|link| link.id == id)
     }
 
     pub fn element_volume_mm3(&self, id: ObjectId) -> Result<f64, ModelError> {

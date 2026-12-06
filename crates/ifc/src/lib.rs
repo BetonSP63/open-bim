@@ -10,6 +10,7 @@ mod rebar;
 pub mod step;
 
 pub use export::{ExportReport, export, export_schema};
+pub use import::reference;
 pub use import::{ImportReport, import};
 
 /// Element property that carries the IFC GlobalId across round trips.

@@ -568,6 +568,9 @@ impl<'a> Reader<'a> {
     }
     /// IfcCartesianTransformationOperator3D with unit scale.
     fn operator3d(&self, e: &Entity) -> Result<Transform, String> {
+        self.operator3d_with_scale(e, false)
+    }
+    fn operator3d_with_scale(&self, e: &Entity, allow_scale: bool) -> Result<Transform, String> {
         if e.kind != "IFCCARTESIANTRANSFORMATIONOPERATOR3D" {
             return Err(format!("преобразование {} не поддерживается", e.kind));
         }
@@ -577,7 +580,8 @@ impl<'a> Reader<'a> {
                 None => Ok(default),
             }
         };
-        if let Some(scale) = self.arg(e, 3).as_f64()
+        if !allow_scale
+            && let Some(scale) = self.arg(e, 3).as_f64()
             && (scale - 1.).abs() > 1e-9
         {
             return Err("масштабированные копии геометрии не поддерживаются".into());
@@ -1703,3 +1707,6 @@ fn assemblies(
     }
     Ok(())
 }
+
+#[path = "reference.rs"]
+pub mod reference;

@@ -226,6 +226,7 @@ one part, clear selection, resize the window and repeat. Scroll down to
 | Class colours | classes 1–14 with an approximate industry-standard palette | `tests/ui/property-views/01-…` |
 | Create views along grid lines: a plan per level, elevations per grid line, view depth | same (plan ±1000 mm, elevation ±500 mm); work plane kept per view; Ctrl+I views pane, Ctrl+P 3D/plane | grid_views_have_plan_per_level_and_elevation_per_grid_line, switching_views_keeps_the_work_plane_per_view |
 | Model search toolbar | name / profile / material / #ID | search_selects_exactly_the_beams_with_the_profile |
+| Linked reference IFC models | «Управление → Обмен → Опорные модели» or command search; shared coordinates, read-only properties, visibility by IFC class, snaps and updates by GlobalId. [Help](help/reference-models.md) | `crates/desktop/tests/reference_models.rs`; `crates/ifc/tests/reference.rs` |
 | Measure (F); Home zooms to the original view | F = measure with ΔX/ΔY/ΔZ; Home = fit | measure_two_points_reports_distance_and_components |
 | Navigation axes clickable | click X/Y/Z on the gizmo → right / front / top view | gizmo_matches_the_camera_matrix_in_named_views (axis tips) |
 | Main snap switches «Reference» and «Geometry»; grid at every level | both switches; grid nodes snap at every level | geometry_switch_and_grid_nodes_at_every_level |

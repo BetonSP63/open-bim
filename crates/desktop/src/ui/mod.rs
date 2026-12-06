@@ -26,6 +26,7 @@ pub mod project_change;
 pub mod property_fields;
 pub mod property_pane;
 pub mod rebar_ui;
+pub mod reference_models;
 pub mod representation;
 pub mod ribbon;
 pub mod schedule;
@@ -340,6 +341,7 @@ pub struct Workbench {
     pub pours: crate::interaction::pours::PoursWindow,
     pub rebar: rebar_ui::RebarUi,
     pub formwork: formwork_ui::FormworkUi,
+    pub references: reference_models::ReferencesUi,
     pub shapes: crate::interaction::items::ShapesWindow,
     pub families: crate::interaction::families::FamiliesWindow,
     pub family_editor: crate::interaction::family_editor::FamilyEditor,
@@ -492,6 +494,7 @@ impl Workbench {
             pours: Default::default(),
             rebar: Default::default(),
             formwork: Default::default(),
+            references: Default::default(),
             shapes: Default::default(),
             section_editor: Default::default(),
             families: Default::default(),
@@ -608,10 +611,39 @@ impl Workbench {
     /// ⌘S: previous file kept as «.bak», autosave snapshot removed.
     pub fn save_project(&mut self) -> Result<String, String> {
         let path = PathBuf::from(&self.tools.path);
-        let message = self
-            .tools
-            .autosave
-            .save(&path, self.editor.document.project())?;
+        let project = self.editor.document.project();
+        let mut relocated = None;
+        if path.parent() != self.project_path.parent() && !project.references.is_empty() {
+            let links = project
+                .references
+                .iter()
+                .cloned()
+                .map(|mut link| {
+                    link.path = open_bim_ifc::reference::relative_path(
+                        &link.resolve(&self.project_path),
+                        &path,
+                    );
+                    link
+                })
+                .collect();
+            let mut candidate = self.editor.document.clone();
+            candidate
+                .transact(
+                    "Пути опорных моделей",
+                    &[open_bim_commands::Command::SetReferenceModels { links }],
+                )
+                .map_err(|e| e.to_string())?;
+            relocated = Some(candidate);
+        }
+        let message = self.tools.autosave.save(
+            &path,
+            relocated
+                .as_ref()
+                .map_or(project, |document| document.project()),
+        )?;
+        if let Some(document) = relocated {
+            self.editor.document = document;
+        }
         self.project_path = path;
         self.editor.record("Сохранить");
         Ok(message)
@@ -736,6 +768,7 @@ impl Workbench {
                         return None;
                     }
                     self.set_project_path(path.clone());
+                    self.reset_reference_view();
                     self.drawings = DrawingEditor::new();
                     self.reports.reports = None;
                     self.reload_model_views();
@@ -932,6 +965,7 @@ impl Workbench {
             Cmd::ExportIfc43 => return Some(Request::Action(Action::ExportIfc43)),
             Cmd::ExportNc => return Some(Request::Action(Action::ExportNc)),
             Cmd::ImportIfc => return Some(Request::Action(Action::ImportIfc)),
+            Cmd::ReferenceModels => self.references.open = true,
             Cmd::ModeModel => self.mode = Mode::Model,
             Cmd::ModeDrawings => self.mode = Mode::Drawings,
             Cmd::ModeReports => self.mode = Mode::Reports,
@@ -3558,6 +3592,7 @@ impl Workbench {
     pub fn panels(&mut self, ui: &mut egui::Ui) -> Vec<Request> {
         let ctx = ui.ctx().clone();
         let mut requests = Vec::new();
+        self.reference_window(&ctx);
         if let Some(request) = self.sync_model_views() {
             requests.push(request);
         }
