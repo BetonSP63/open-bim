@@ -465,6 +465,7 @@ pub fn groups(tab: RibbonTab) -> Vec<(&'static str, Vec<Item>)> {
                     small(Cmd::ExportIfc, Icon::Ifc, "Экспорт IFC"),
                     small(Cmd::ExportIfc43, Icon::Ifc, "Экспорт IFC4.3"),
                     small(Cmd::ImportIfc, Icon::Ifc, "Импорт IFC"),
+                    small(Cmd::ReferenceModels, Icon::Ifc, "Опорные модели"),
                     small(Cmd::ConvertIfc, Icon::Ifc, "Преобразовать объекты IFC"),
                     small(Cmd::ExportNc, Icon::Ifc, "Экспорт NC"),
                     small(Cmd::Plugins, Icon::Component, "Плагины"),

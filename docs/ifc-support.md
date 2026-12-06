@@ -105,6 +105,14 @@ project's, materials and sections reused by name, a model farther than 1 km
 from the origin shifted by whole metres; the desktop commits it as one undoable
 transaction. Elements the model rejects are dropped one by one (`skipped`).
 
+## Linked reference models
+
+«Опорные модели» links IFC2X3, IFC4 and IFC4.3 without adding native parts.
+Meshes and per-object metadata are reconstructed from the file and only
+link metadata is stored in the v3 project. Shared coordinates, geometry
+fallbacks and update by GlobalId are covered in the
+[Russian user guide](help/reference-models.md). BCF remains out of scope.
+
 ## Verification
 
 * `crates/ifc/tests/foreign.rs`: an IFC2x3 file in metres in the style of

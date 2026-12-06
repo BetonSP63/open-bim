@@ -432,6 +432,44 @@ impl Scene {
             bvh,
         })
     }
+    /// Attach read-only meshes with transient viewport IDs; no project elements
+    /// are manufactured. Meshes are shared by the GPU and snap/picking paths.
+    /// Keep mesh vertices close to their own origin before uploading to f32.
+    pub fn with_external_meshes(
+        &self,
+        meshes: impl IntoIterator<Item = (ObjectId, Arc<DisplayMesh>, DVec3, [f32; 4])>,
+    ) -> Self {
+        let mut scene = self.clone();
+        for (id, mesh, origin, color) in meshes {
+            if mesh.triangles.is_empty() || mesh.positions.is_empty() {
+                continue;
+            }
+            let mut bounds = Bounds::empty();
+            for point in &mesh.positions {
+                bounds.add(origin + *point);
+            }
+            if scene.instances.is_empty() {
+                scene.bounds = bounds;
+            } else {
+                scene.bounds = scene.bounds.union(bounds);
+            }
+            scene.instances.push(Instance {
+                id,
+                mesh: scene.meshes.len(),
+                frame: Frame {
+                    origin: Point3(origin.to_array()),
+                    ..Default::default()
+                },
+                color,
+                bounds,
+            });
+            scene.meshes.push(mesh);
+        }
+        scene.origin = (scene.bounds.min + scene.bounds.max) * 0.5;
+        scene.bvh = Bvh::build(&scene.instances, (0..scene.instances.len()).collect());
+        scene
+    }
+
     /// Instances whose bounds come within `radius(distance)` of the ray,
     /// nearest first (screen-space snapping candidates). `radius` maps the
     /// distance along the ray to a world tolerance (pixels × mm per pixel).

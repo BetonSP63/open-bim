@@ -101,3 +101,6 @@ pub use weld::{
 pub use view_settings::{LinePen, ViewAppearance};
 
 pub use model_views::{ModelViewDefinition, ModelViewKind, ModelViewRender};
+
+mod reference;
+pub use reference::{ReferenceCrs, ReferenceModel, ReferenceObjectId, ReferencePlacement};

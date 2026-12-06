@@ -431,3 +431,91 @@ pub fn check(project: &Project, numbering: &Numbering) -> Result<Report, ModelEr
         .sort_by_key(|r| (r.first, r.second, r.bolt));
     Ok(report)
 }
+
+/// Runtime obstacle from a linked model. No external ID enters the native
+/// numbering, report, or editing collections.
+pub struct ReferenceObstacle<'a> {
+    pub key: open_bim_model::ReferenceObjectId,
+    pub positions: &'a [[f64; 3]],
+    pub triangles: &'a [[u32; 3]],
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ReferenceConflict {
+    pub part: ObjectId,
+    pub obstacle: open_bim_model::ReferenceObjectId,
+    pub location: [f64; 3],
+}
+
+/// Geometry intersection with a linked mesh, or containment inside a closed
+/// part. No fabricated overlap volume is reported for imported surfaces.
+pub fn check_references<'a>(
+    project: &Project,
+    obstacles: impl IntoIterator<Item = ReferenceObstacle<'a>>,
+) -> Result<Vec<ReferenceConflict>, ModelError> {
+    let parts: Vec<_> = project
+        .elements
+        .keys()
+        .map(|id| Ok((*id, bounds(project, *id)?)))
+        .collect::<Result<_, ModelError>>()?;
+    let reference = project.origin;
+    let vector = |p: [f64; 3]| {
+        Vector::new(
+            p[0] - reference.0[0],
+            p[1] - reference.0[1],
+            p[2] - reference.0[2],
+        )
+    };
+    let pose = Pose::IDENTITY;
+    let mut native = BTreeMap::new();
+    let mut result = Vec::new();
+    for obstacle in obstacles {
+        let outer = Bounds::points(obstacle.positions.iter().copied().map(Point3));
+        let mut obstacle_mesh = None;
+        for &(part, inner) in &parts {
+            if !inner.intersects(outer) {
+                continue;
+            }
+            if obstacle_mesh.is_none() {
+                obstacle_mesh = Some(
+                    TriMesh::with_flags(
+                        obstacle.positions.iter().copied().map(vector).collect(),
+                        obstacle.triangles.to_vec(),
+                        TriMeshFlags::ORIENTED | TriMeshFlags::MERGE_DUPLICATE_VERTICES,
+                    )
+                    .map_err(invalid)?,
+                );
+            }
+            if let std::collections::btree_map::Entry::Vacant(entry) = native.entry(part) {
+                entry.insert(mesh(
+                    project.element_body(part)?,
+                    project.elements[&part].shape.frame(),
+                    reference,
+                )?);
+            }
+            let a = &native[&part];
+            let b = obstacle_mesh.as_ref().unwrap();
+            let crosses = query::intersection_test(&pose, a, &pose, b)
+                .map_err(invalid)?
+                .intersecting;
+            let contained = b
+                .vertices()
+                .first()
+                .is_some_and(|p| a.project_local_point(*p, false).is_inside);
+            let surrounds = (0..3)
+                .all(|i| outer.min[i] < inner.min[i] && outer.max[i] > inner.max[i])
+                && a.vertices()
+                    .first()
+                    .is_some_and(|p| b.project_local_point(*p, false).is_inside);
+            if crosses || contained || surrounds {
+                result.push(ReferenceConflict {
+                    part,
+                    obstacle: obstacle.key.clone(),
+                    location: inner.centre_of_overlap(outer),
+                });
+            }
+        }
+    }
+    result.sort_by(|a, b| (a.part, &a.obstacle).cmp(&(b.part, &b.obstacle)));
+    Ok(result)
+}

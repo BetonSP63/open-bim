@@ -134,6 +134,7 @@ impl Workbench {
             let path = self.free_project_path(label)?;
             let scene = self.editor.replace(project, label)?;
             self.set_project_path(path);
+            self.reset_reference_view();
             self.tools.autosave.mark_new();
             self.drawings = crate::drawing_editor::DrawingEditor::new();
             self.reports.reports = None;

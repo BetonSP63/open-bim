@@ -113,6 +113,12 @@ pub enum Command {
     SetDocumentInfo {
         info: Box<open_bim_model::DocumentInfo>,
     },
+    SetReferenceModels {
+        links: Vec<open_bim_model::ReferenceModel>,
+    },
+    SetReferenceCrs {
+        crs: Box<Option<open_bim_model::ReferenceCrs>>,
+    },
     SetModelViews {
         views: Vec<open_bim_model::ModelViewDefinition>,
     },
@@ -890,6 +896,18 @@ fn apply_command(project: &mut Project, command: &Command) -> Result<(), Command
                 .family_instances
                 .insert(instance.id, instance.clone());
         }
+        Command::SetReferenceModels { links } => {
+            for link in links {
+                let next = link
+                    .id
+                    .0
+                    .checked_add(1)
+                    .ok_or_else(|| ModelError::InvalidValue("Исчерпан диапазон ID".into()))?;
+                project.next_id = project.next_id.max(next);
+            }
+            project.references = links.clone();
+        }
+        Command::SetReferenceCrs { crs } => project.reference_crs = crs.as_ref().clone(),
         Command::SetNumbering { marks } => project.numbering = marks.clone(),
         Command::SetDocumentInfo { info } => {
             info.validate()?;

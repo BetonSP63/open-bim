@@ -3129,6 +3129,21 @@
       }
     ]
   },
+  "Manage-reference-models-button": {
+    "controls": 1,
+    "items": [
+      {
+        "bounds": [
+          498.125,
+          54.0,
+          574.25,
+          84.0
+        ],
+        "name": "Опорные модели",
+        "role": "Button"
+      }
+    ]
+  },
   "Model-1280x800": {
     "controls": 121,
     "items": [
