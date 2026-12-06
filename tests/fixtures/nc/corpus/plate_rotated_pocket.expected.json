@@ -1,0 +1,55 @@
+{
+  "bends": [],
+  "contours": [
+    {
+      "face": "v",
+      "inner": false,
+      "points": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          400.0,
+          0.0
+        ],
+        [
+          400.0,
+          200.0
+        ],
+        [
+          0.0,
+          200.0
+        ]
+      ]
+    }
+  ],
+  "file": "plate_rotated_pocket.nc1",
+  "header": {
+    "code": "B",
+    "flange": 12.0,
+    "height": 200.0,
+    "length": 400.0,
+    "web": 12.0,
+    "width": 12.0
+  },
+  "holes": [],
+  "marking": {
+    "face": "v",
+    "height": 10.0,
+    "text": "P2"
+  },
+  "slots": [
+    {
+      "angle": 30.0,
+      "b": 40.0,
+      "d": 0.0,
+      "depth": 2.0,
+      "face": "v",
+      "h": 20.0,
+      "x": 187.679492,
+      "y": 81.339746
+    }
+  ],
+  "source": "crates/nc/tests/cuts.rs: rotated_rectangular_pocket_in_a_plate_keeps_its_angle"
+}

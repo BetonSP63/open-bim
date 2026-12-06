@@ -924,6 +924,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 
 [[package]]
+name = "dstv"
+version = "0.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "29a413468a3eab3fc47833dad9206807f4789184f5f557b9e3b8a4a876c9fb13"
+
+[[package]]
 name = "ecolor"
 version = "0.36.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2481,10 +2487,13 @@ dependencies = [
 name = "open-bim-nc"
 version = "0.2.17"
 dependencies = [
+ "dstv",
  "open-bim-commands",
  "open-bim-model",
  "open-bim-numbering",
+ "open-bim-persistence",
  "open-bim-steel",
+ "serde_json",
 ]
 
 [[package]]

@@ -1,5 +1,18 @@
 # Releases
 
+## 0.2.18 — development
+
+Not a packaged GitHub Release. NC/DSTV (#105): a reference corpus in
+`tests/fixtures/nc/corpus/` is read by two independent DSTV readers, the
+`dstv` crate 0.8.0 (test-only dev-dependency) and the Python `dstvparser`
+0.1.2 (`tests/nc_flow/verify.py`), and compared with values derived from the
+model (`tests/nc_flow/VERIFICATION.md`). Slotted holes and rectangular
+pockets in `BO` are now anchored at the first circle / first corner as in
+DSTV 7 (p. 10) instead of the middle. Partial cuts in a flange above the web
+no longer put a false step into the web contour. `KA` still has no
+independent reader that follows DSTV 7, so `nc-dstv` stays open until a
+machine viewer check.
+
 ## 0.2.17 — development
 
 Not a packaged GitHub Release. Adds linked, read-only IFC reference models

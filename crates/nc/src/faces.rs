@@ -22,6 +22,12 @@ pub(crate) struct Wall {
     pub through: (f64, f64),
     /// Region of the uncut wall in (u, w).
     pub base: Vec<P>,
+    /// Strips of a web-like face where another wall crosses it: in `w`
+    /// from `.0` to `.1` the face, which DSTV takes over the total height of
+    /// the section (edition 7, p. 13), shows the crossing wall, whose
+    /// material runs along `C` from `.2.0` to `.2.1`. A cut changes the face
+    /// in such a strip only when it takes that whole range.
+    pub bands: Vec<(f64, f64, (f64, f64))>,
 }
 
 /// What a detail does to one wall.
@@ -51,6 +57,91 @@ fn add(a: [f64; 3], b: [f64; 3], k: f64) -> [f64; 3] {
 }
 
 impl Wall {
+    /// Effects of a cut detail on this wall, split by the [`Wall::bands`].
+    pub fn effects(&self, kind: &DetailKind) -> Vec<Effect> {
+        if self.bands.is_empty() {
+            return vec![self.effect(kind)];
+        }
+        // Polygon in (u, w) and its range along C for cuts normal to the wall.
+        let (polygon, (lo, hi)) = match kind {
+            DetailKind::BoxCut { origin, size, .. } => {
+                let mut lo = [f64::MAX; 3];
+                let mut hi = [f64::MIN; 3];
+                for i in 0..8 {
+                    let p = std::array::from_fn(|k| {
+                        origin.0[k] + if i >> k & 1 == 1 { size[k] } else { 0.0 }
+                    });
+                    let q = self.project(p);
+                    for k in 0..3 {
+                        lo[k] = lo[k].min(q[k]);
+                        hi[k] = hi[k].max(q[k]);
+                    }
+                }
+                (
+                    vec![
+                        [lo[0], lo[1]],
+                        [hi[0], lo[1]],
+                        [hi[0], hi[1]],
+                        [lo[0], hi[1]],
+                    ],
+                    (lo[2], hi[2]),
+                )
+            }
+            DetailKind::PrismCut {
+                frame,
+                contour,
+                length,
+                ..
+            } if (dot(frame.axes[2], self.c).abs() - 1.0).abs() < 1e-6 => {
+                let [x, y, z] = frame.axes;
+                let o = frame.origin.0;
+                let c0 = self.project(o)[2];
+                let c1 = c0 + dot(z, self.c) * length;
+                let polygon = contour
+                    .iter()
+                    .map(|p| {
+                        let q = self.project(add(add(o, x, p[0]), y, p[1]));
+                        [q[0], q[1]]
+                    })
+                    .collect();
+                (polygon, (c0.min(c1), c0.max(c1)))
+            }
+            _ => return vec![self.effect(kind)],
+        };
+        let mut bands = self.bands.clone();
+        bands.sort_by(|a, b| a.0.total_cmp(&b.0));
+        // Strips of w with the material range along C that a cut must take.
+        let (w_min, w_max) = self
+            .base
+            .iter()
+            .fold((f64::MAX, f64::MIN), |(a, b), p| (a.min(p[1]), b.max(p[1])));
+        let mut strips = Vec::new();
+        let mut at = w_min;
+        for (from, to, range) in &bands {
+            strips.push((at, *from, self.through, false));
+            strips.push((*from, *to, *range, true));
+            at = *to;
+        }
+        strips.push((at, w_max, self.through, false));
+        let mut out = Vec::new();
+        for (from, to, (c_from, c_to), band) in strips {
+            let piece = clip_strip(&polygon, from, to);
+            if piece.len() < 3 || area(&piece).abs() < 1e-9 {
+                continue;
+            }
+            if hi <= c_from + 1e-6 || lo >= c_to - 1e-6 {
+                continue;
+            }
+            if lo <= c_from + 1e-6 && hi >= c_to - 1e-6 {
+                out.push(Effect::Remove(vec![piece]));
+            } else if !band {
+                out.push(Effect::Partial(piece, (lo, hi)));
+            }
+            // Part way through a crossing wall: that wall's own face carries it.
+        }
+        out
+    }
+
     /// Wall coordinates (u, w, c) of a part-local point.
     pub fn project(&self, p: [f64; 3]) -> [f64; 3] {
         let d = add(p, self.origin, -1.0);
@@ -236,6 +327,30 @@ impl Wall {
             })
             .collect()
     }
+}
+
+/// Part of a polygon with `from ≤ w ≤ to`.
+fn clip_strip(polygon: &[P], from: f64, to: f64) -> Vec<P> {
+    let clip = |points: Vec<P>, keep: &dyn Fn(P) -> f64| -> Vec<P> {
+        let mut out = Vec::new();
+        for i in 0..points.len() {
+            let (a, b) = (points[i], points[(i + 1) % points.len()]);
+            let (sa, sb) = (keep(a), keep(b));
+            if sa >= 0.0 {
+                out.push(a);
+            }
+            if (sa >= 0.0) != (sb >= 0.0) {
+                let t = sa / (sa - sb);
+                out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+            }
+        }
+        out
+    };
+    let lower = clip(polygon.to_vec(), &|p| p[1] - from);
+    if lower.is_empty() {
+        return lower;
+    }
+    clip(lower, &|p| to - p[1])
 }
 
 /// Region of a wall after the effects: closed loops in (u, w), outer ones

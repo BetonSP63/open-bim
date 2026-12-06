@@ -1,0 +1,50 @@
+{
+  "bends": [],
+  "contours": [],
+  "file": "channel_holes.nc1",
+  "header": {
+    "angles": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "code": "U",
+    "flange": 10.0,
+    "height": 200.0,
+    "length": 2000.0,
+    "mass_per_m": 20.253,
+    "web": 6.0,
+    "width": 75.0
+  },
+  "holes": [
+    {
+      "d": 18.0,
+      "depth": 0.0,
+      "face": "v",
+      "x": 300.0,
+      "y": 130.0
+    },
+    {
+      "d": 18.0,
+      "depth": 0.0,
+      "face": "o",
+      "x": 700.0,
+      "y": 50.0
+    },
+    {
+      "d": 18.0,
+      "depth": 0.0,
+      "face": "u",
+      "x": 1100.0,
+      "y": 30.0
+    }
+  ],
+  "marking": {
+    "face": "v",
+    "height": 10.0,
+    "text": "CHANNEL_HOLES"
+  },
+  "slots": [],
+  "source": "holes on every wall of a channel / rectangular tube"
+}

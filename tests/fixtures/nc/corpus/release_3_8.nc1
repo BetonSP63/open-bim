@@ -1,0 +1,29 @@
+ST
+** Open BIM, Base column A
+  Connection GUI fixture
+  3
+  1
+  3
+  S235
+  4
+  I 300x150x8x12
+  I
+     3000.00
+      300.00
+      150.00
+       12.00
+        8.00
+        0.00
+       45.59
+        1.18
+        0.00
+        0.00
+        0.00
+        0.00
+  Base column A
+  -
+  -
+  -
+SI
+  v      20.00     145.00     0.00 10 3
+EN

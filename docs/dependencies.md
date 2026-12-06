@@ -42,3 +42,14 @@ aarch64-apple-darwin нет.
 доступен в [репозитории acadrust](https://github.com/hakanaktt/acadrust/tree/0.6.8)
 и в [crates.io](https://crates.io/crates/acadrust/0.6.8). GNU LibreDWG (GPL) и
 ezdxf используются внешними командами для проверки и не входят в поставку.
+
+## Проверка NC/DSTV
+
+`dstv = "=0.8.0"` (MIT, © 2022 Thomas Luijken, без зависимостей) — только
+dev-dependency `open-bim-nc` для теста `independent_reader`; в поставку и в
+[инвентарь](dependency-inventory.csv) не входит. Python-пакет `dstvparser`
+0.1.2 (MIT по README; файла LICENSE в пакете нет) ставится скриптом
+`tests/nc_flow/verify.py` с PyPI во временное окружение `tests/nc_flow/.venv`
+и в репозитории не хранится. Код импортёра NC1 DraftCraft (Apache-2.0 / MIT)
+прочитан как свидетельство трактовки DSTV и не копируется. Подробности —
+`tests/nc_flow/VERIFICATION.md`.

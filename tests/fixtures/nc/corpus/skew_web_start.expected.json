@@ -1,0 +1,51 @@
+{
+  "bends": [],
+  "contours": [
+    {
+      "face": "v",
+      "inner": false,
+      "points": [
+        [
+          0.0,
+          300.0
+        ],
+        [
+          80.384758,
+          0.0
+        ],
+        [
+          2940.192379,
+          0.0
+        ],
+        [
+          2940.192379,
+          300.0
+        ]
+      ]
+    }
+  ],
+  "file": "skew_web_start.nc1",
+  "header": {
+    "angles": [
+      15.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "code": "I",
+    "flange": 12.0,
+    "height": 300.0,
+    "length": 2940.192379,
+    "mass_per_m": 45.5928,
+    "web": 8.0,
+    "width": 150.0
+  },
+  "holes": [],
+  "marking": {
+    "face": "v",
+    "height": 10.0,
+    "text": "S1"
+  },
+  "slots": [],
+  "source": "crates/nc/tests/cuts.rs: skewed_end_cut_gives_header_angle_length_and_web_contour"
+}

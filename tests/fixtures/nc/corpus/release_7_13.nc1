@@ -1,0 +1,32 @@
+ST
+** Open BIM, Clip A support
+  Connection GUI fixture
+  7
+  1
+  7
+  S235
+  2
+  I600 GUI support
+  I
+     3000.00
+      600.00
+      320.00
+       20.00
+       12.00
+        0.00
+      153.23
+        2.46
+        0.00
+        0.00
+        0.00
+        0.00
+  Clip A support
+  -
+  -
+  -
+BO
+  u    1460.00      91.00    22.00
+  u    1540.00      91.00    22.00
+SI
+  v      20.00     295.00     0.00 10 7
+EN

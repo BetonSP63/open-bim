@@ -15,3 +15,8 @@ open-bim-numbering.workspace = true
 [dev-dependencies]
 open-bim-steel.workspace = true
 open-bim-commands.workspace = true
+open-bim-persistence.workspace = true
+serde_json.workspace = true
+# Independent DSTV reader, test-time only (tests/independent_reader.rs).
+dstv = "=0.8.0"
+

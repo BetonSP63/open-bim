@@ -59,11 +59,13 @@ pub struct NcFile {
     pub blind_holes: Vec<(Face, f64, f64, f64, f64)>,
     /// Slotted holes: face, x and y of the middle, diameter, slot length
     /// (centre distance of the half circles), angle of the slot to x (°).
+    /// The file gives the centre of the first half circle instead of the
+    /// middle (DSTV 7, p. 10).
     pub slots: Vec<(Face, f64, f64, f64, f64, f64)>,
     /// Rectangular pockets through part of the wall thickness: face, x and y
     /// of the middle, width (side along the angle), height, angle of the
     /// width to x (°), depth from the named face (mm). Written as
-    /// rectangular holes with a depth in `BO`.
+    /// rectangular holes with a depth in `BO`, placed by the first corner.
     pub pockets: Vec<(Face, f64, f64, f64, f64, f64, f64)>,
     /// Face contours written as `AK` (outer) and `IK` (inner, `true`).
     pub contours: Vec<(Face, bool, Vec<[f64; 2]>)>,
@@ -355,6 +357,7 @@ fn part_file_extended(
                 c: [0.0, 0.0, 1.0],
                 through: (0.0, t),
                 base: Vec::new(),
+                bands: Vec::new(),
             };
             wall.base = contour
                 .iter()
@@ -390,24 +393,27 @@ fn part_file_extended(
         let (mut halves, mut removed, mut gone, mut touched) =
             (Vec::new(), Vec::new(), false, false);
         for kind in &details {
-            match wall.effect(kind) {
-                Effect::None => {}
-                Effect::Half(a, k) => {
-                    halves.push((a, k));
-                    // Cuts square to the face are carried by the length and the angles.
-                    touched |= a[1].abs() > 1e-9;
+            for effect in wall.effects(kind) {
+                match effect {
+                    Effect::None => {}
+                    Effect::Half(a, k) => {
+                        halves.push((a, k));
+                        // Cuts square to the face are carried by the length and the angles.
+                        touched |= a[1].abs() > 1e-9;
+                    }
+                    Effect::Remove(polys) => {
+                        removed.extend(polys);
+                        touched = true;
+                    }
+                    Effect::Gone => gone = true,
+                    Effect::Partial(polygon, levels) => match pocket(wall, plate, &polygon, levels)
+                    {
+                        Ok(Some(p)) => raw_pockets.push(p),
+                        Ok(None) => {}
+                        Err(why) => warnings.push(why.into()),
+                    },
+                    Effect::Unsupported(why) => warnings.push(why.into()),
                 }
-                Effect::Remove(polys) => {
-                    removed.extend(polys);
-                    touched = true;
-                }
-                Effect::Gone => gone = true,
-                Effect::Partial(polygon, levels) => match pocket(wall, plate, &polygon, levels) {
-                    Ok(Some(p)) => raw_pockets.push(p),
-                    Ok(None) => {}
-                    Err(why) => warnings.push(why.into()),
-                },
-                Effect::Unsupported(why) => warnings.push(why.into()),
             }
         }
         if gone {
@@ -675,7 +681,18 @@ fn part_file_extended(
                 face.letter()
             ));
         }
+        // DSTV NC, edition 7 (July 1998), p. 10: a slotted or rectangular
+        // hole is `d t l b h w`. The figure there sweeps the circle of
+        // diameter `d` by `b` along the angle `w` and by `h` across it, so
+        // `x, y` is the centre of the first circle, the one the angle and
+        // `d` are drawn at; independent readers (tests/nc_flow) read it so.
+        // `t` is the depth from the named face, 0 through (p. 11).
+        let first = |x: f64, y: f64, b: f64, h: f64, angle: f64| {
+            let (s, c) = angle.to_radians().sin_cos();
+            (x - (b * c - h * s) / 2.0, y - (b * s + h * c) / 2.0)
+        };
         for (face, x, y, d, slot, angle) in &slots {
+            let (x, y) = first(*x, *y, *slot, 0.0, *angle);
             line(&format!(
                 "  {} {x:>10.2} {y:>10.2} {d:>8.2} {:>8.2}l {slot:>8.2} {:>8.2} {angle:>8.2}",
                 face.letter(),
@@ -683,13 +700,11 @@ fn part_file_extended(
                 0.0
             ));
         }
-        // DSTV NC, edition 7 (July 1998), pp. 10-11: a rectangular hole is
-        // `d t l b h w`; `t` is the depth from the named face (0 = through),
-        // `b` and `h` are the side lengths between the centres of the corner
-        // circles of diameter `d`, `w` the angle of `b` to x. Sharp corners
-        // of the model pocket give `d = 0`. Edition 8 (XML `ohjob`, depth,
-        // width, height) carries the same fields.
+        // A rectangular pocket through part of the thickness: sharp corners
+        // of the model give `d = 0`, `b` and `h` are then the sides. Edition 8
+        // (XML `ohjob`: depth, width, height) carries the same fields.
         for (face, x, y, width, height, angle, depth) in &pockets {
+            let (x, y) = first(*x, *y, *width, *height, *angle);
             line(&format!(
                 "  {}{x:>10.2}u{y:>10.2} {:>8.2} {depth:>8.2}l {width:>8.2} {height:>8.2} {angle:>8.2}",
                 face.letter(),
@@ -938,6 +953,19 @@ fn member_walls(shape: &ProfileShape, length: f64) -> Vec<Wall> {
         c: x,
         through: (from, to),
         base: rect(h),
+        bands: Vec::new(),
+    };
+    // The web-like face over the total height: flanges of width `b` and
+    // thickness `t` cross it at the bottom and/or top.
+    let banded = |mut wall: Wall, h: f64, b: f64, t: f64, bottom: bool, top: bool| {
+        let across = (-b / 2.0, b / 2.0);
+        if bottom {
+            wall.bands.push((0.0, t, across));
+        }
+        if top {
+            wall.bands.push((h - t, h, across));
+        }
+        wall
     };
     let across_y = |face, b: f64, from: f64, to: f64| Wall {
         face,
@@ -947,6 +975,7 @@ fn member_walls(shape: &ProfileShape, length: f64) -> Vec<Wall> {
         c: y,
         through: (from, to),
         base: rect(b),
+        bands: Vec::new(),
     };
     match *shape {
         ProfileShape::ISection {
@@ -955,7 +984,14 @@ fn member_walls(shape: &ProfileShape, length: f64) -> Vec<Wall> {
             web: tw,
             flange: tf,
         } => vec![
-            across_x(Face::Web, h, -tw / 2.0, tw / 2.0),
+            banded(
+                across_x(Face::Web, h, -tw / 2.0, tw / 2.0),
+                h,
+                b,
+                tf,
+                true,
+                true,
+            ),
             across_y(Face::Top, b, h / 2.0 - tf, h / 2.0),
             across_y(Face::Bottom, b, -h / 2.0, -h / 2.0 + tf),
         ],
@@ -965,7 +1001,14 @@ fn member_walls(shape: &ProfileShape, length: f64) -> Vec<Wall> {
             web: tw,
             flange: tf,
         } => vec![
-            across_x(Face::Web, h, -b / 2.0, -b / 2.0 + tw),
+            banded(
+                across_x(Face::Web, h, -b / 2.0, -b / 2.0 + tw),
+                h,
+                b,
+                tf,
+                true,
+                true,
+            ),
             across_y(Face::Top, b, h / 2.0 - tf, h / 2.0),
             across_y(Face::Bottom, b, -h / 2.0, -h / 2.0 + tf),
         ],
@@ -974,7 +1017,14 @@ fn member_walls(shape: &ProfileShape, length: f64) -> Vec<Wall> {
             width: b,
             thickness: t,
         } => vec![
-            across_x(Face::Web, h, -b / 2.0, -b / 2.0 + t),
+            banded(
+                across_x(Face::Web, h, -b / 2.0, -b / 2.0 + t),
+                h,
+                b,
+                t,
+                true,
+                false,
+            ),
             across_y(Face::Bottom, b, -h / 2.0, -h / 2.0 + t),
         ],
         ProfileShape::RectangularHollow {
@@ -982,10 +1032,24 @@ fn member_walls(shape: &ProfileShape, length: f64) -> Vec<Wall> {
             width: b,
             thickness: t,
         } => vec![
-            across_x(Face::Web, h, -b / 2.0, -b / 2.0 + t),
+            banded(
+                across_x(Face::Web, h, -b / 2.0, -b / 2.0 + t),
+                h,
+                b,
+                t,
+                true,
+                true,
+            ),
             across_y(Face::Top, b, h / 2.0 - t, h / 2.0),
             across_y(Face::Bottom, b, -h / 2.0, -h / 2.0 + t),
-            across_x(Face::Back, h, b / 2.0 - t, b / 2.0),
+            banded(
+                across_x(Face::Back, h, b / 2.0 - t, b / 2.0),
+                h,
+                b,
+                t,
+                true,
+                true,
+            ),
         ],
         ProfileShape::Rectangle {
             height: h,

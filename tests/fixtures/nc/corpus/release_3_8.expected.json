@@ -1,0 +1,28 @@
+{
+  "bends": [],
+  "contours": [],
+  "file": "release_3_8.nc1",
+  "header": {
+    "angles": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "code": "I",
+    "flange": 12.0,
+    "height": 300.0,
+    "length": 3000.0,
+    "mass_per_m": 45.5928,
+    "web": 8.0,
+    "width": 150.0
+  },
+  "holes": [],
+  "marking": {
+    "face": "v",
+    "height": 10.0,
+    "text": "3"
+  },
+  "slots": [],
+  "source": "tests/fixtures/steel_release/source.obim, part 8"
+}
