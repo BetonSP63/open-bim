@@ -11,6 +11,11 @@
 > `native-formats` row is `release=post-1.0` (status remains `open`).
 > Exchange in 1.0 is IFC 4.3 (plus IFC2X3/IFC4 import), DXF/DWG, DSTV,
 > BVBS, CSV and PDF. See `docs/native-formats.md`.
+>
+> **Update 2026-12-06.** Owner decision 2026-12-06: the `collaboration` row
+> is `release=1.1` (status remains `open`). Parts 2–4 (#112, #113, #114) move
+> to 1.1. The shared-folder menu, local copy and revisions already delivered
+> in #111 stay in the 1.0 code and in the row evidence.
 
 **Verdict: Open BIM is not a full functional equivalent of commercial steel detailing software.**
 The verified scope is a first steel workflow on macOS ARM64 (model → connections
