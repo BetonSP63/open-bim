@@ -53,7 +53,7 @@ impl GpuRenderer {
     ) -> Self {
         let uniform = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("camera + section"),
-            size: 112,
+            size: 112 + 16 + 16 * crate::MAX_BCF_PLANES as u64,
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
@@ -479,6 +479,16 @@ impl GpuRenderer {
             )
         });
         values.extend([size[0] as f32, size[1] as f32, width, pattern]);
+        let extra = state.extra_clip.len().min(crate::MAX_BCF_PLANES);
+        values.extend([extra as f32, 0.0, 0.0, 0.0]);
+        for p in &state.extra_clip[..extra] {
+            values.extend([
+                p.normal.x as f32,
+                p.normal.y as f32,
+                p.normal.z as f32,
+                (p.normal.dot(scene.origin) - p.offset) as f32,
+            ]);
+        }
         queue.write_buffer(&self.uniform, 0, &bytes(values));
         let target = self.target.as_ref().expect("target resized");
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {

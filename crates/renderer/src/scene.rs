@@ -140,6 +140,8 @@ pub struct Hit {
     pub normal: DVec3,
 }
 
+pub const MAX_BCF_PLANES: usize = 16;
+
 #[derive(Clone, Debug, Default)]
 pub struct ViewState {
     pub hidden: BTreeSet<ObjectId>,
@@ -152,6 +154,7 @@ pub struct ViewState {
     pub section: Option<ClipPlane>,
     /// Second clip plane: the depth of a plan or elevation view (view depth).
     pub depth: Option<ClipPlane>,
+    pub extra_clip: Arc<[ClipPlane]>,
     pub display: Display,
     /// Optional screen edge pen; width is in physical pixels.
     pub edge_pen: Option<open_bim_model::LinePen>,
@@ -567,6 +570,7 @@ impl Scene {
                                 if [state.section, state.depth]
                                     .iter()
                                     .flatten()
+                                    .chain(state.extra_clip.iter())
                                     .any(|plane| !plane.keeps(world))
                                 {
                                     continue;

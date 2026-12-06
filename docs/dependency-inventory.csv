@@ -33,6 +33,7 @@ cgmath,0.18.0,Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,h
 codespan-reporting,0.13.1,Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/brendanzab/codespan
 color,0.3.3,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index,https://github.com/linebender/color
 const-oid,0.10.2,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index,https://github.com/RustCrypto/formats
+constant_time_eq,0.6.2,CC0-1.0 OR MIT-0 OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://codeberg.org/cesarb/constant_time_eq
 convert_case,0.4.0,MIT,registry+https://github.com/rust-lang/crates.io-index,https://github.com/rutrum/convert-case
 core-foundation,0.9.4,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/servo/core-foundation-rs
 core-foundation-sys,0.8.7,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/servo/core-foundation-rs
@@ -99,6 +100,8 @@ indexmap,2.14.2,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.i
 itertools,0.13.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/rust-itertools/itertools
 itertools,0.15.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/rust-itertools/itertools
 itoa,1.0.18,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/dtolnay/itoa
+jiff,1.1.0,Unlicense OR MIT,registry+https://github.com/rust-lang/crates.io-index,https://github.com/BurntSushi/jiff
+jiff-core,1.1.0,Unlicense OR MIT,registry+https://github.com/rust-lang/crates.io-index,https://github.com/BurntSushi/jiff
 katexit,0.1.5,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/termoshtt/katexit
 khronos-egl,6.0.0,MIT/Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/timothee-haudebourg/khronos-egl
 kurbo,0.13.1,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index,https://github.com/linebender/kurbo
@@ -119,6 +122,7 @@ moxcms,0.8.1,BSD-3-Clause OR Apache-2.0,registry+https://github.com/rust-lang/cr
 multiversion_no_op,1.0.0,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index,https://github.com/hsivonen/multiversion_no_op
 naga,30.0.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/gfx-rs/wgpu
 naga-types,30.0.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/gfx-rs/wgpu
+nix,0.32.0,MIT,registry+https://github.com/rust-lang/crates.io-index,https://github.com/nix-rust/nix
 nohash-hasher,0.2.0,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index,https://github.com/paritytech/nohash-hasher
 nom,7.1.3,MIT,registry+https://github.com/rust-lang/crates.io-index,https://github.com/Geal/nom
 num-complex,0.4.6,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/rust-num/num-complex
@@ -143,24 +147,25 @@ objc2-quartz-core,0.2.2,MIT,registry+https://github.com/rust-lang/crates.io-inde
 objc2-quartz-core,0.3.2,Zlib OR Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index,https://github.com/madsmtm/objc2
 oem_cp,2.1.2,MIT,registry+https://github.com/rust-lang/crates.io-index,https://github.com/tats-u/rust-oem-cp/
 once_cell,1.21.4,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/matklad/once_cell
-open-bim-analysis,0.2.19,Apache-2.0,,
-open-bim-api,0.2.19,Apache-2.0,,
-open-bim-commands,0.2.19,Apache-2.0,,
-open-bim-connections,0.2.19,Apache-2.0,,
-open-bim-coordination,0.2.19,Apache-2.0,,
-open-bim-desktop,0.2.19,Apache-2.0,,
-open-bim-drawing-export,0.2.19,Apache-2.0,,
-open-bim-drawings,0.2.19,Apache-2.0,,
-open-bim-geometry,0.2.19,Apache-2.0,,
-open-bim-ifc,0.2.19,Apache-2.0,,
-open-bim-model,0.2.19,Apache-2.0,,
-open-bim-nc,0.2.19,Apache-2.0,,
-open-bim-numbering,0.2.19,Apache-2.0,,
-open-bim-persistence,0.2.19,Apache-2.0,,
-open-bim-renderer,0.2.19,Apache-2.0,,
-open-bim-reports,0.2.19,Apache-2.0,,
-open-bim-sharing,0.2.19,Apache-2.0,,
-open-bim-steel,0.2.19,Apache-2.0,,
+open-bim-analysis,0.2.20,Apache-2.0,,
+open-bim-api,0.2.20,Apache-2.0,,
+open-bim-bcf,0.2.20,Apache-2.0,,
+open-bim-commands,0.2.20,Apache-2.0,,
+open-bim-connections,0.2.20,Apache-2.0,,
+open-bim-coordination,0.2.20,Apache-2.0,,
+open-bim-desktop,0.2.20,Apache-2.0,,
+open-bim-drawing-export,0.2.20,Apache-2.0,,
+open-bim-drawings,0.2.20,Apache-2.0,,
+open-bim-geometry,0.2.20,Apache-2.0,,
+open-bim-ifc,0.2.20,Apache-2.0,,
+open-bim-model,0.2.20,Apache-2.0,,
+open-bim-nc,0.2.20,Apache-2.0,,
+open-bim-numbering,0.2.20,Apache-2.0,,
+open-bim-persistence,0.2.20,Apache-2.0,,
+open-bim-renderer,0.2.20,Apache-2.0,,
+open-bim-reports,0.2.20,Apache-2.0,,
+open-bim-sharing,0.2.20,Apache-2.0,,
+open-bim-steel,0.2.20,Apache-2.0,,
 ordered-float,5.5.0,MIT,registry+https://github.com/rust-lang/crates.io-index,https://github.com/reem/rust-ordered-float
 parking_lot,0.12.5,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/Amanieu/parking_lot
 parking_lot_core,0.9.12,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/Amanieu/parking_lot
@@ -181,6 +186,7 @@ proc-macro2,1.0.107,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crat
 profiling,1.0.18,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/aclysma/profiling
 pxfm,0.1.30,BSD-3-Clause OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/awxkee/pxfm
 quick-error,2.0.1,MIT/Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,http://github.com/tailhook/quick-error
+quick-xml,0.41.0,MIT,registry+https://github.com/rust-lang/crates.io-index,https://github.com/tafia/quick-xml
 quote,1.0.47,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/dtolnay/quote
 rand,0.8.8,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/rust-random/rand
 rand_chacha,0.3.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/rust-random/rand
@@ -194,6 +200,7 @@ read-fonts,0.41.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates
 renderdoc-sys,1.1.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/ebkalderon/renderdoc-rs
 rfd,0.17.2,MIT,registry+https://github.com/rust-lang/crates.io-index,https://github.com/PolyMeilex/rfd
 robust,1.2.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/georust/robust
+roxmltree,0.21.2,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/RazrFalcon/roxmltree
 rstar,0.13.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/georust/rstar
 rustc-hash,1.1.0,Apache-2.0/MIT,registry+https://github.com/rust-lang/crates.io-index,https://github.com/rust-lang-nursery/rustc-hash
 rustc-hash,2.1.3,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index,https://github.com/rust-lang/rustc-hash
@@ -244,6 +251,7 @@ truck-polymesh,0.6.0,Apache-2.0,registry+https://github.com/rust-lang/crates.io-
 truck-shapeops,0.4.0,Apache-2.0,,https://github.com/ricosjp/truck
 truck-topology,0.6.0,Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/ricosjp/truck
 type-map,0.5.1,MIT/Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/kardeiz/type-map
+typed-path,0.13.0,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/chipsenkbeil/typed-path
 typenum,1.20.1,MIT OR Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/paholg/typenum
 unicode-general-category,1.1.0,Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/yeslogic/unicode-general-category
 unicode-ident,1.0.27,(MIT OR Apache-2.0) AND Unicode-3.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/dtolnay/unicode-ident
@@ -266,6 +274,9 @@ wide,1.7.1,Zlib OR Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crate
 winit,0.30.13,Apache-2.0,registry+https://github.com/rust-lang/crates.io-index,https://github.com/rust-windowing/winit
 zerocopy,0.8.62,BSD-2-Clause OR Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index,https://github.com/google/zerocopy
 zerocopy-derive,0.8.62,BSD-2-Clause OR Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index,https://github.com/google/zerocopy
+zeroize,1.9.2,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index,https://github.com/RustCrypto/utils
+zeroize_derive,1.5.0,Apache-2.0 OR MIT,registry+https://github.com/rust-lang/crates.io-index,https://github.com/RustCrypto/utils
+zip,9.9.0,MIT,registry+https://github.com/rust-lang/crates.io-index,https://github.com/zip-rs/zip2
 zlib-rs,0.6.8,Zlib,registry+https://github.com/rust-lang/crates.io-index,https://github.com/trifectatechfoundation/zlib-rs
 zmij,1.0.23,MIT,registry+https://github.com/rust-lang/crates.io-index,https://github.com/dtolnay/zmij
 zune-core,0.5.3,MIT OR Apache-2.0 OR Zlib,registry+https://github.com/rust-lang/crates.io-index,https://github.com/etemesi254/zune-image

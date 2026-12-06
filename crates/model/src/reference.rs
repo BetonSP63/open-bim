@@ -19,6 +19,9 @@ pub struct ReferenceModel {
     pub transparency: f32,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub hidden_classes: BTreeSet<String>,
+    /// GlobalIds mentioned by stored topics and removed by an accepted update.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub removed_issue_objects: BTreeSet<String>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]

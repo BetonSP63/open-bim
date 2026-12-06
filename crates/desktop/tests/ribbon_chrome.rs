@@ -91,7 +91,7 @@ fn click(at: egui::Pos2) -> Vec<egui::Event> {
 
 fn state(b: &Workbench) -> String {
     format!(
-        "{:?} {} {} {} {} {} {:?} {:?} {:?} {} {} {:?} {} {} {} {} {:?} {} {} {} {} {} {:?} {}",
+        "{:?} {} {} {} {} {} {:?} {:?} {:?} {} {} {:?} {} {} {} {} {:?} {} {} {} {} {} {:?} {} {}",
         b.mode,
         b.palette.open,
         b.help,
@@ -116,6 +116,7 @@ fn state(b: &Workbench) -> String {
         b.swept_dialog.is_some(),
         b.detail.tool,
         b.references.open,
+        b.bcf.open,
     )
 }
 

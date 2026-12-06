@@ -113,6 +113,9 @@ pub enum Command {
     SetDocumentInfo {
         info: Box<open_bim_model::DocumentInfo>,
     },
+    SetBcfTopics {
+        topics: Vec<open_bim_model::bcf::Topic>,
+    },
     SetReferenceModels {
         links: Vec<open_bim_model::ReferenceModel>,
     },
@@ -896,6 +899,7 @@ fn apply_command(project: &mut Project, command: &Command) -> Result<(), Command
                 .family_instances
                 .insert(instance.id, instance.clone());
         }
+        Command::SetBcfTopics { topics } => project.issues = topics.clone(),
         Command::SetReferenceModels { links } => {
             for link in links {
                 let next = link

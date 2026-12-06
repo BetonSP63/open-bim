@@ -96,6 +96,22 @@ impl ReferencesUi {
         }
     }
 
+    pub(super) fn invalidate(&mut self) {
+        self.dirty = true;
+    }
+
+    pub(super) fn known_global_ids(&self) -> impl Iterator<Item = &String> {
+        self.cache
+            .values()
+            .flat_map(|cached| cached.scene.objects.keys())
+    }
+
+    pub(super) fn displayed(&self) -> impl Iterator<Item = (ObjectId, &str)> {
+        self.keys
+            .iter()
+            .map(|(id, key)| (*id, key.global_id.as_str()))
+    }
+
     pub fn loaded(&self, id: ObjectId) -> Option<&ReferenceScene> {
         self.cache.get(&id).map(|c| &c.scene)
     }
@@ -198,12 +214,21 @@ impl Workbench {
         }
         let mut next = u64::MAX;
         let mut list = Vec::new();
-        for link in ui.links.iter().filter(|l| l.visible && l.transparency < 1.) {
+        let visibility = self.bcf.active.as_ref().and_then(|v| v.visibility.as_ref());
+        for link in &ui.links {
             let Some(c) = ui.cache.get(&link.id) else {
                 continue;
             };
             for (guid, (mesh, origin)) in &c.meshes {
-                if link.hidden_classes.contains(&c.scene.objects[guid].class) {
+                let visible = visibility.map_or_else(
+                    || {
+                        link.visible
+                            && link.transparency < 1.
+                            && !link.hidden_classes.contains(&c.scene.objects[guid].class)
+                    },
+                    |v| v.is_visible(guid),
+                );
+                if !visible {
                     continue;
                 }
                 while project.contains_id(ObjectId(next)) {
@@ -222,7 +247,16 @@ impl Workbench {
                     id,
                     mesh.clone(),
                     *origin,
-                    [0.29, 0.72, 0.63, 1. - link.transparency],
+                    [
+                        0.29,
+                        0.72,
+                        0.63,
+                        if link.transparency == 1. {
+                            1.
+                        } else {
+                            1. - link.transparency
+                        },
+                    ],
                 ));
             }
         }
@@ -266,6 +300,7 @@ impl Workbench {
             visible: true,
             transparency: 0.45,
             hidden_classes: BTreeSet::new(),
+            removed_issue_objects: Default::default(),
         };
         let mut links = project.references.clone();
         links.push(link);
@@ -287,6 +322,22 @@ impl Workbench {
             .ok_or("Опорная модель не найдена")?;
         let scene = reference::reopen(self.project_path(), p, link)?;
         let diff = self.references.loaded(id).map(|old| old.diff(&scene));
+        if let Some(d) = &diff {
+            let topic_ids = p
+                .issues
+                .iter()
+                .flat_map(|t| &t.viewpoints)
+                .flat_map(super::bcf_topics::component_guids)
+                .collect::<BTreeSet<_>>();
+            link.removed_issue_objects.extend(
+                d.removed
+                    .iter()
+                    .filter(|guid| topic_ids.contains(guid.as_str()))
+                    .cloned(),
+            );
+        }
+        link.removed_issue_objects
+            .retain(|guid| !scene.objects.contains_key(guid));
         link.sha256.clone_from(&scene.sha256);
         link.loaded_at = loaded_at();
         let placement = link.placement;
@@ -322,7 +373,11 @@ impl Workbench {
             .commit_data(label, &[Command::SetReferenceModels { links }])
     }
 
-    pub(super) fn reference_window(&mut self, ctx: &egui::Context) {
+    pub(super) fn reference_window(
+        &mut self,
+        ctx: &egui::Context,
+        requests: &mut Vec<super::Request>,
+    ) {
         if !self.references.open || self.busy() {
             return;
         }
@@ -438,16 +493,22 @@ impl Workbench {
                     action = Some(Action::Clashes);
                 }
                 for clash in &ui.clash_report {
-                    if w.selectable_label(
-                        ui.selected.as_ref() == Some(&clash.obstacle),
-                        format!("{} · {}", clash.part.0, clash.obstacle.global_id),
-                    )
-                    .clicked()
-                    {
-                        self.editor.selected.clear();
-                        ui.selected = Some(clash.obstacle.clone());
-                        self.side_panel = Some(super::chrome::SidePanel::Properties);
-                    }
+                    w.horizontal(|w| {
+                        if w.selectable_label(
+                            ui.selected.as_ref() == Some(&clash.obstacle),
+                            format!("{} · {}", clash.part.0, clash.obstacle.global_id),
+                        )
+                        .clicked()
+                        {
+                            self.editor.selected.clear();
+                            ui.selected = Some(clash.obstacle.clone());
+                            self.side_panel = Some(super::chrome::SidePanel::Properties);
+                        }
+                        if w.button("Создать замечание").clicked() {
+                            requests
+                                .push(super::Request::CaptureBcf(Some(Box::new(clash.clone()))));
+                        }
+                    });
                 }
                 if !ui.message.is_empty() {
                     w.label(&ui.message);

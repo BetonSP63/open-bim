@@ -228,6 +228,8 @@ pub struct Project {
     pub references: Vec<crate::ReferenceModel>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reference_crs: Option<crate::ReferenceCrs>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub issues: Vec<crate::bcf::Topic>,
 }
 
 impl Default for Project {
@@ -269,6 +271,7 @@ impl Default for Project {
             member_types: crate::MemberTypes::default(),
             references: Vec::new(),
             reference_crs: None,
+            issues: Vec::new(),
         }
     }
 }

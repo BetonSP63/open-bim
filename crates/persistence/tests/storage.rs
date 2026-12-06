@@ -279,6 +279,7 @@ fn v2_loads_without_references_and_v3_round_trips_only_the_link() {
         visible: false,
         transparency: 0.6,
         hidden_classes: ["IFCCOLUMN".into()].into(),
+        removed_issue_objects: Default::default(),
     });
     let encoded = encode(&project).unwrap();
     let envelope: serde_json::Value = serde_json::from_slice(&encoded).unwrap();
