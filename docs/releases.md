@@ -1,5 +1,14 @@
 # Releases
 
+## 0.2.16 — development
+
+Not a packaged GitHub Release. NC/DSTV (#104): rectangular cuts through
+part of a wall (box cuts and rectangular prism cuts normal to the face,
+including notches at a flange edge) are written to `BO` as rectangular
+holes with a depth (DSTV 7, pp. 10–11) instead of a warning. Other partial
+cuts keep the warning and the `**` comment. `docs/help/nc-dstv.md` lists
+every record with the DSTV clause it follows.
+
 ## 0.2.15 — development
 
 Not a packaged GitHub Release. Adds КЖ formwork drawings with soffit

@@ -1,5 +1,5 @@
-//! Skewed end cuts, copes and openings as face contours, slotted holes and
-//! the part mark.
+//! Skewed end cuts, copes and openings as face contours, slotted holes,
+//! pockets through part of a wall and the part mark.
 use open_bim_model::{
     Detail, DetailKind, Element, ElementShape, Frame, LengthMm, MemberKind, ObjectId, Point3,
     Project,
@@ -212,22 +212,189 @@ fn web_opening_is_an_inner_contour() {
     assert_eq!(ik_block.len(), 5);
 }
 
+fn i_section(project: &Project) -> (f64, f64, f64) {
+    let open_bim_model::ProfileShape::ISection {
+        height,
+        width,
+        flange,
+        ..
+    } = project.profiles[&I_SECTION].shape
+    else {
+        panic!("I-section fixture required")
+    };
+    (height, width, flange)
+}
+
+fn comments(text: &str) -> Vec<String> {
+    text.lines()
+        .filter(|l| l.starts_with("**"))
+        .map(str::to_owned)
+        .collect()
+}
+
+fn bo_line<'a>(text: &'a str, face: &str) -> Vec<Vec<&'a str>> {
+    blocks(text, "BO")
+        .into_iter()
+        .flatten()
+        .filter(|l| l[0] == face && l.iter().any(|f| f.ends_with('l')))
+        .collect()
+}
+
 #[test]
-fn cut_through_part_of_the_wall_is_reported() {
+fn partial_depth_notch_on_a_flange_is_a_rectangular_hole_with_depth() {
     let mut project = Project::default();
     let id = member(&mut project, 3000.0);
-    // 3 mm deep into the 12 mm top flange.
+    let (h, b, tf) = i_section(&project);
+    let solid = project.element_volume_mm3(id).unwrap();
+    // Notch 3 mm deep at the +x edge of the top flange, 40 mm in from the
+    // edge and 100 mm along the beam; the box overhangs the edge and the top.
     detail(
         &mut project,
         DetailKind::BoxCut {
             part: id,
-            origin: Point3([-100.0, 147.0, 500.0]),
-            size: [200.0, 10.0, 100.0],
+            origin: Point3([b / 2.0 - 40.0, h / 2.0 - 3.0, 500.0]),
+            size: [100.0, 10.0, 100.0],
+        },
+    );
+    // A closed pocket 4 mm deep into the bottom flange from below, clear of
+    // the web.
+    detail(
+        &mut project,
+        DetailKind::BoxCut {
+            part: id,
+            origin: Point3([-b / 2.0 + 10.0, -h / 2.0 - 1.0, 1000.0]),
+            size: [30.0, 5.0, 60.0],
         },
     );
     let file = part_file(&project, id, "1", 1).unwrap();
+    assert!(file.warnings.is_empty(), "{:?}", file.warnings);
+    assert_eq!(comments(&file.text), ["** Open BIM, Balka"]);
+    // Not a through contour of either flange.
+    assert!(file.contours.is_empty(), "{:?}", file.contours);
+    // Face `o` and `u`: y from the flange edge on the −x side of the part.
+    assert_eq!(
+        file.pockets,
+        vec![
+            (Face::Top, 550.0, b - 20.0, 100.0, 40.0, 0.0, 3.0),
+            (Face::Bottom, 1030.0, 25.0, 60.0, 30.0, 0.0, 4.0),
+        ]
+    );
+    assert!(4.0 < tf, "both pockets are partial: flange {tf} mm");
+    let top = bo_line(&file.text, "o");
+    assert_eq!(
+        top,
+        vec![vec![
+            "o",
+            "550.00u",
+            &format!("{:.2}", b - 20.0),
+            "0.00",
+            "3.00l",
+            "100.00",
+            "40.00",
+            "0.00"
+        ]]
+    );
+    assert_eq!(bo_line(&file.text, "u")[0][4], "4.00l");
+    // The model solid loses exactly the two pockets.
+    let removed = solid - project.element_volume_mm3(id).unwrap();
+    let expected = 3.0 * 100.0 * 40.0 + 4.0 * 60.0 * 30.0;
+    assert!(
+        (removed - expected).abs() < 1e-6 * expected,
+        "{removed} {expected}"
+    );
+}
+
+#[test]
+fn rotated_rectangular_pocket_in_a_plate_keeps_its_angle() {
+    let mut project = Project::default();
+    let id = plate(
+        &mut project,
+        vec![[0.0, 0.0], [400.0, 0.0], [400.0, 200.0], [0.0, 200.0]],
+        12.0,
+    );
+    let (c, s) = (30f64.to_radians().cos(), 30f64.to_radians().sin());
+    let contour = [(-20.0, -10.0), (20.0, -10.0), (20.0, 10.0), (-20.0, 10.0)]
+        .map(|(x, y)| [x * c - y * s, x * s + y * c])
+        .to_vec();
+    // 2 mm deep from the top surface of the 12 mm plate.
+    detail(
+        &mut project,
+        DetailKind::PrismCut {
+            part: id,
+            frame: Frame {
+                origin: Point3([200.0, 100.0, 10.0]),
+                ..Default::default()
+            },
+            contour,
+            length: 5.0,
+        },
+    );
+    let file = part_file(&project, id, "1", 1).unwrap();
+    assert!(file.warnings.is_empty(), "{:?}", file.warnings);
+    assert_eq!(file.pockets.len(), 1);
+    let (face, x, y, width, height, angle, depth) = file.pockets[0];
+    assert_eq!(face, Face::Web);
+    for (got, want) in [
+        (x, 200.0),
+        (y, 100.0),
+        (width, 40.0),
+        (height, 20.0),
+        (angle, 30.0),
+        (depth, 2.0),
+    ] {
+        assert!((got - want).abs() < 1e-9, "{got} {want}");
+    }
+    // The plate keeps its plain outer contour, no inner one.
+    assert_eq!(file.contours.len(), 1);
+    assert_eq!(bo_line(&file.text, "v")[0][7], "30.00");
+}
+
+#[test]
+fn partial_cuts_dstv_cannot_carry_are_reported() {
+    let mut project = Project::default();
+    let id = plate(
+        &mut project,
+        vec![[0.0, 0.0], [400.0, 0.0], [400.0, 200.0], [0.0, 200.0]],
+        12.0,
+    );
+    // Triangular pocket: BO knows only round, slotted and rectangular holes.
+    detail(
+        &mut project,
+        DetailKind::PrismCut {
+            part: id,
+            frame: Frame {
+                origin: Point3([100.0, 100.0, 9.0]),
+                ..Default::default()
+            },
+            contour: vec![[0.0, 0.0], [40.0, 0.0], [0.0, 30.0]],
+            length: 5.0,
+        },
+    );
+    let file = part_file(&project, id, "1", 1).unwrap();
+    assert!(file.pockets.is_empty());
     assert_eq!(file.warnings.len(), 1, "{:?}", file.warnings);
-    assert!(file.text.contains("\n** "));
+    assert!(file.warnings[0].contains("непрямоугольной"));
+    assert_eq!(comments(&file.text).len(), 2, "the warning is a ** comment");
+    assert_eq!(file.contours.len(), 1, "never a through cut instead");
+
+    // A pocket from the underside of the top flange has no DSTV face.
+    let mut project = Project::default();
+    let id = member(&mut project, 3000.0);
+    let (h, _, tf) = i_section(&project);
+    detail(
+        &mut project,
+        DetailKind::BoxCut {
+            part: id,
+            origin: Point3([30.0, h / 2.0 - tf - 1.0, 500.0]),
+            size: [20.0, 4.0, 100.0],
+        },
+    );
+    let file = part_file(&project, id, "1", 1).unwrap();
+    assert!(file.pockets.is_empty());
+    assert_eq!(file.warnings.len(), 1, "{:?}", file.warnings);
+    assert!(file.warnings[0].contains("часть толщины"));
+    assert_eq!(comments(&file.text).len(), 2, "the warning is a ** comment");
+    assert!(file.contours.is_empty());
 }
 
 #[test]
@@ -413,7 +580,7 @@ fn part_mark_is_stamped_on_the_front_face_clear_of_holes() {
 }
 
 #[test]
-fn blind_top_flange_hole_carries_its_depth_and_a_pocket_is_warned() {
+fn blind_top_flange_hole_and_pocket_carry_their_depth() {
     let mut project = Project::default();
     let id = member(&mut project, 3000.);
     let open_bim_model::ProfileShape::ISection { height, .. } = project.profiles[&I_SECTION].shape
@@ -453,10 +620,15 @@ fn blind_top_flange_hole_carries_its_depth_and_a_pocket_is_warned() {
         },
     );
     let file = part_file(&project, id, "1", 1).unwrap();
-    assert!(
-        file.warnings
-            .iter()
-            .any(|warning| warning.contains("часть толщины"))
-    );
+    assert!(file.warnings.is_empty(), "{:?}", file.warnings);
     assert!(file.contours.is_empty());
+    let open_bim_model::ProfileShape::ISection { width, .. } = project.profiles[&I_SECTION].shape
+    else {
+        panic!("I-section fixture required")
+    };
+    assert_eq!(
+        file.pockets,
+        vec![(Face::Top, 1010., 30. + width / 2., 20., 10., 0., 2.)]
+    );
+    assert_eq!(file.blind_holes.len(), 1);
 }

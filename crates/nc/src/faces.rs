@@ -33,6 +33,9 @@ pub(crate) enum Effect {
     Remove(Vec<Vec<P>>),
     /// The whole wall is gone.
     Gone,
+    /// Material taken out inside the polygon over part of the thickness,
+    /// between the levels `c` (low, high) along `C`.
+    Partial(Vec<P>, (f64, f64)),
     /// Cannot be described on this face.
     Unsupported(&'static str),
 }
@@ -104,7 +107,15 @@ impl Wall {
                         [lo[0], hi[1]],
                     ]]),
                     Some(false) => Effect::None,
-                    None => Effect::Unsupported("вырез на часть толщины стенки не передан"),
+                    None => Effect::Partial(
+                        vec![
+                            [lo[0], lo[1]],
+                            [hi[0], lo[1]],
+                            [hi[0], hi[1]],
+                            [lo[0], hi[1]],
+                        ],
+                        (lo[2], hi[2]),
+                    ),
                 }
             }
             DetailKind::PrismCut {
@@ -119,18 +130,19 @@ impl Wall {
                 if (along.abs() - 1.0).abs() < 1e-6 {
                     let c0 = self.project(o)[2];
                     let c1 = c0 + along * length;
+                    let polygon = || -> Vec<P> {
+                        contour
+                            .iter()
+                            .map(|p| {
+                                let q = self.project(add(add(o, x, p[0]), y, p[1]));
+                                [q[0], q[1]]
+                            })
+                            .collect()
+                    };
                     match self.coverage(c0.min(c1), c0.max(c1)) {
-                        Some(true) => Effect::Remove(vec![
-                            contour
-                                .iter()
-                                .map(|p| {
-                                    let q = self.project(add(add(o, x, p[0]), y, p[1]));
-                                    [q[0], q[1]]
-                                })
-                                .collect(),
-                        ]),
+                        Some(true) => Effect::Remove(vec![polygon()]),
                         Some(false) => Effect::None,
-                        None => Effect::Unsupported("вырез на часть толщины стенки не передан"),
+                        None => Effect::Partial(polygon(), (c0.min(c1), c0.max(c1))),
                     }
                 } else if along.abs() < 1e-6 {
                     // Axis in the wall plane: the contour crosses the wall in
