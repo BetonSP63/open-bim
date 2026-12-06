@@ -1,5 +1,15 @@
 # Releases
 
+## 0.2.19 — development
+
+Не оформленный GitHub Release. Решение владельца от 6 декабря 2026 года:
+совместная работа, части 2–4 (#112, #113, #114) — блокировки и «Кто что занял»,
+окно конфликтов и журнал ревизий, нумерация и чертежи в общей модели —
+переносятся в выпуск 1.1. Строка `collaboration` в матрице паритета получает
+`release=1.1`, статус остаётся `open`. Уже сделанное по #111 (меню общей папки,
+локальная копия, ревизии) остаётся в коде и в доказательствах строки. Сервер
+с мгновенными уведомлениями по-прежнему относится к 1.1.
+
 ## 0.2.18 — development
 
 Not a packaged GitHub Release. NC/DSTV (#105): a reference corpus in
@@ -188,16 +198,19 @@ from other programs, object API, batch mode and plugins, full reference-style
 ribbon and panes, analysis model (no solver), concrete/rebar/formwork basics,
 user and welded sections, parametric families.
 
-Decisions (2026-10-30): collaboration in 1.0 is a shared folder with locks (a
-server comes in 1.1); DXF is the primary CAD exchange and DWG goes through the
-unmodified open-source `acadrust` crate (MPL-2.0); macOS signing and notarization
-are postponed.
+Decisions (2026-10-30): collaboration in 1.0 was planned as a shared folder
+with locks (a server in 1.1); DXF is the primary CAD exchange and DWG goes
+through the unmodified open-source `acadrust` crate (MPL-2.0); macOS signing
+and notarization are postponed. Owner decision (2026-12-06): locks, the
+conflict window, the revision journal and numbering/drawings in a shared model
+(#112, #113, #114) move to 1.1; the shared-folder menu, local copy and
+revisions (#111) stay in 1.0.
 
 Started on the КЖ critical path (not a 1.0 close-out): bar shape types and
 automatic slab meshes, U-bars and frogs (`docs/rebar.md`). Still open for 1.0:
-КЖ by ГОСТ (positions, schedules, drawings, IFC rebar, BVBS, pours), full
-catalogue check, NC cuts and unfoldings,
-reference models and BCF, DWG, Linux/Windows, collaboration, public API 1.0.
+BCF issues (#107), Linux/Windows packages (#109, #110, phase 6), the public
+API (#115, #116), and a manual DSTV machine-viewer check for `nc-dstv`.
+Collaboration parts 2–4 (#112, #113, #114) are in 1.1.
 
 ## 0.1.0 — first steel release (local, macOS ARM64)
 
