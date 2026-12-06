@@ -285,8 +285,8 @@ fn partial_depth_notch_on_a_flange_is_a_rectangular_hole_with_depth() {
         top,
         vec![vec![
             "o",
-            "550.00u",
-            &format!("{:.2}", b - 20.0),
+            "500.00u",
+            &format!("{:.2}", b - 40.0),
             "0.00",
             "3.00l",
             "100.00",
@@ -346,7 +346,10 @@ fn rotated_rectangular_pocket_in_a_plate_keeps_its_angle() {
     }
     // The plate keeps its plain outer contour, no inner one.
     assert_eq!(file.contours.len(), 1);
-    assert_eq!(bo_line(&file.text, "v")[0][7], "30.00");
+    let line = &bo_line(&file.text, "v")[0];
+    assert_eq!(line[7], "30.00");
+    // Placed by the first corner: middle − (40·cos 30° − 20·sin 30°, 40·sin 30° + 20·cos 30°)/2.
+    assert_eq!(line[1..3], ["187.68u", "81.34"]);
 }
 
 #[test]
@@ -495,9 +498,12 @@ fn slotted_holes_go_to_bo_with_length_and_angle() {
     assert_eq!(
         bo[0],
         [
-            "v", "100.00", "100.00", "22.00", "0.00l", "30.00", "0.00", "0.00"
+            "v", "85.00", "100.00", "22.00", "0.00l", "30.00", "0.00", "0.00"
         ]
     );
+    // The file places a slot by the centre of its first half circle
+    // (DSTV 7, p. 10); the slot at 90° starts 15 mm below its middle.
+    assert_eq!(bo[1][1..3], ["300.00", "85.00"]);
     assert_eq!(bo[1][7], "90.00");
     // The solid has the slot: a 22 mm round hole plus a 22 × 30 strip less.
     let solid = project.element_body(id).unwrap().volume_mm3().unwrap();
@@ -631,4 +637,66 @@ fn blind_top_flange_hole_and_pocket_carry_their_depth() {
         vec![(Face::Top, 1010., 30. + width / 2., 20., 10., 0., 2.)]
     );
     assert_eq!(file.blind_holes.len(), 1);
+}
+
+#[test]
+fn flange_cuts_over_the_web_leave_the_web_face_alone() {
+    // DSTV 7, p. 13: the web face spans the total height, so in the flange
+    // strips it shows the whole flange; a cut there that leaves the flange
+    // edges standing does not change the web contour.
+    let mut project = Project::default();
+    let id = member(&mut project, 3000.0);
+    let (h, b, tf) = i_section(&project);
+    // Pocket 3 mm deep right above the web.
+    detail(
+        &mut project,
+        DetailKind::BoxCut {
+            part: id,
+            origin: Point3([-20.0, h / 2.0 - 3.0, 500.0]),
+            size: [40.0, 10.0, 100.0],
+        },
+    );
+    // Opening through the bottom flange only, across the web.
+    detail(
+        &mut project,
+        DetailKind::BoxCut {
+            part: id,
+            origin: Point3([-30.0, -h / 2.0 - 1.0, 1500.0]),
+            size: [60.0, tf + 1.0, 80.0],
+        },
+    );
+    let file = part_file(&project, id, "1", 1).unwrap();
+    assert!(file.warnings.is_empty(), "{:?}", file.warnings);
+    assert_eq!(
+        file.pockets,
+        vec![(Face::Top, 550.0, b / 2.0, 100.0, 40.0, 0.0, 3.0)]
+    );
+    assert!(
+        file.contours.iter().all(|(face, ..)| *face == Face::Bottom),
+        "{:?}",
+        file.contours
+    );
+    assert!(file.contours.iter().any(|(_, inner, _)| *inner));
+    assert!(!blocks(&file.text, "AK").iter().any(|b| b[0][0] == "v"));
+
+    // A cope that takes the whole top flange still changes the web face.
+    detail(
+        &mut project,
+        DetailKind::BoxCut {
+            part: id,
+            origin: Point3([-b, h / 2.0 - 40.0, -1.0]),
+            size: [2.0 * b, 50.0, 151.0],
+        },
+    );
+    let file = part_file(&project, id, "1", 1).unwrap();
+    let web = file
+        .contours
+        .iter()
+        .find(|(face, inner, _)| *face == Face::Web && !inner)
+        .expect("web contour");
+    assert!(
+        web.2.iter().any(|p| (p[1] - (h - 40.0)).abs() < 1e-6),
+        "{:?}",
+        web.2
+    );
 }

@@ -1,0 +1,118 @@
+{
+  "bends": [],
+  "contours": [
+    {
+      "face": "v",
+      "inner": false,
+      "points": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          3000.0,
+          0.0
+        ],
+        [
+          3000.0,
+          300.0
+        ],
+        [
+          100.0,
+          300.0
+        ],
+        [
+          100.0,
+          250.0
+        ],
+        [
+          0.0,
+          250.0
+        ]
+      ]
+    },
+    {
+      "face": "o",
+      "inner": false,
+      "points": [
+        [
+          100.0,
+          0.0
+        ],
+        [
+          3000.0,
+          0.0
+        ],
+        [
+          3000.0,
+          150.0
+        ],
+        [
+          100.0,
+          150.0
+        ]
+      ]
+    },
+    {
+      "face": "v",
+      "inner": true,
+      "points": [
+        [
+          1000.0,
+          200.0
+        ],
+        [
+          1200.0,
+          200.0
+        ],
+        [
+          1200.0,
+          100.0
+        ],
+        [
+          1000.0,
+          100.0
+        ]
+      ]
+    }
+  ],
+  "file": "cope_opening_holes.nc1",
+  "header": {
+    "angles": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "code": "I",
+    "flange": 12.0,
+    "height": 300.0,
+    "length": 3000.0,
+    "mass_per_m": 45.5928,
+    "web": 8.0,
+    "width": 150.0
+  },
+  "holes": [
+    {
+      "d": 22.0,
+      "depth": 0.0,
+      "face": "o",
+      "x": 2500.0,
+      "y": 110.0
+    },
+    {
+      "d": 18.0,
+      "depth": 0.0,
+      "face": "v",
+      "x": 2000.0,
+      "y": 210.0
+    }
+  ],
+  "marking": {
+    "face": "v",
+    "height": 10.0,
+    "text": "C1"
+  },
+  "slots": [],
+  "source": "crates/nc/tests/cuts.rs: cope and web opening, plus flange and web holes"
+}

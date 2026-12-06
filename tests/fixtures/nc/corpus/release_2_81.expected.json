@@ -1,0 +1,57 @@
+{
+  "bends": [],
+  "contours": [],
+  "file": "release_2_81.nc1",
+  "header": {
+    "angles": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "code": "L",
+    "flange": 20.0,
+    "height": 100.0,
+    "length": 190.0,
+    "mass_per_m": 28.26,
+    "web": 20.0,
+    "width": 100.0
+  },
+  "holes": [
+    {
+      "d": 22.0,
+      "depth": 0.0,
+      "face": "u",
+      "x": 55.0,
+      "y": 65.0
+    },
+    {
+      "d": 22.0,
+      "depth": 0.0,
+      "face": "u",
+      "x": 135.0,
+      "y": 65.0
+    },
+    {
+      "d": 22.0,
+      "depth": 0.0,
+      "face": "v",
+      "x": 55.0,
+      "y": 65.0
+    },
+    {
+      "d": 22.0,
+      "depth": 0.0,
+      "face": "v",
+      "x": 135.0,
+      "y": 65.0
+    }
+  ],
+  "marking": {
+    "face": "v",
+    "height": 10.0,
+    "text": "2"
+  },
+  "slots": [],
+  "source": "tests/fixtures/steel_release/source.obim, part 81"
+}

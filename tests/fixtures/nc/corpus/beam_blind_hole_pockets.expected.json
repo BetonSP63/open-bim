@@ -1,0 +1,67 @@
+{
+  "bends": [],
+  "contours": [],
+  "file": "beam_blind_hole_pockets.nc1",
+  "header": {
+    "angles": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "code": "I",
+    "flange": 12.0,
+    "height": 300.0,
+    "length": 3000.0,
+    "mass_per_m": 45.5928,
+    "web": 8.0,
+    "width": 150.0
+  },
+  "holes": [
+    {
+      "d": 12.0,
+      "depth": 3.0,
+      "face": "o",
+      "x": 500.0,
+      "y": 100.0
+    }
+  ],
+  "marking": {
+    "face": "v",
+    "height": 10.0,
+    "text": "K1"
+  },
+  "slots": [
+    {
+      "angle": 0.0,
+      "b": 100.0,
+      "d": 0.0,
+      "depth": 3.0,
+      "face": "o",
+      "h": 40.0,
+      "x": 800.0,
+      "y": 110.0
+    },
+    {
+      "angle": 0.0,
+      "b": 50.0,
+      "d": 0.0,
+      "depth": 2.0,
+      "face": "o",
+      "h": 40.0,
+      "x": 1500.0,
+      "y": 55.0
+    },
+    {
+      "angle": 0.0,
+      "b": 60.0,
+      "d": 0.0,
+      "depth": 4.0,
+      "face": "u",
+      "h": 30.0,
+      "x": 1000.0,
+      "y": 10.0
+    }
+  ],
+  "source": "crates/nc/tests/cuts.rs: pockets through part of a flange (#104), web band (#105)"
+}

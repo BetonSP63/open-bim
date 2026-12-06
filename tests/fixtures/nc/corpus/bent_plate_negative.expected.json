@@ -1,0 +1,53 @@
+{
+  "bends": [
+    {
+      "angle": -90.0,
+      "radius": 30.0,
+      "x1": 227.488936,
+      "x2": 227.488936,
+      "y1": 0.0,
+      "y2": 100.0
+    }
+  ],
+  "contours": [
+    {
+      "face": "v",
+      "inner": false,
+      "points": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          404.977871,
+          0.0
+        ],
+        [
+          404.977871,
+          100.0
+        ],
+        [
+          0.0,
+          100.0
+        ]
+      ]
+    }
+  ],
+  "file": "bent_plate_negative.nc1",
+  "header": {
+    "code": "B",
+    "flange": 10.0,
+    "height": 100.0,
+    "length": 404.977871,
+    "web": 10.0,
+    "width": 10.0
+  },
+  "holes": [],
+  "marking": {
+    "face": "v",
+    "height": 10.0,
+    "text": "G1"
+  },
+  "slots": [],
+  "source": "crates/nc/tests/swept.rs: bent plate 100 × 10, legs 200 and 150, R 30"
+}

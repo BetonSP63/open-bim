@@ -1,0 +1,33 @@
+ST
+** Open BIM, Profil
+  Novyy proekt
+  CHANNEL_HOLES
+  1
+  CHANNEL_HOLES
+  S235
+  1
+  channel_holes profile
+  U
+     2000.00
+      200.00
+       75.00
+       10.00
+        6.00
+        0.00
+       20.25
+        0.69
+        0.00
+        0.00
+        0.00
+        0.00
+  Profil
+  -
+  -
+  -
+BO
+  v     300.00     130.00    18.00
+  o     700.00      50.00    18.00
+  u    1100.00      30.00    18.00
+SI
+  v      20.00      95.00     0.00 10 CHANNEL_HOLES
+EN
