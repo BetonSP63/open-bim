@@ -3,15 +3,18 @@
 //! One file per part mark: the `ST` header (order, drawing, phase, mark,
 //! steel, quantity, section and its dimensions, angles of skewed end cuts),
 //! face contours in `AK` (outer) and `IK` (inner), holes and slotted holes
-//! in `BO`, the part mark in `SI`, then `EN`. Coordinates are millimetres
+//! in `BO`, the part mark in `SI`, bend lines of developed plates in `KA`,
+//! then `EN`. Rectangular pockets through part of a wall are rectangular
+//! holes with a depth in `BO`. Coordinates are millimetres
 //! from the start of the piece. On the web (`v`) and the back wall (`h`)
 //! `y` runs up from the underside of the section; on the flanges (`o`, `u`)
 //! it runs from the edge on the web side of channels and angles. Plates lie
 //! with their long side along `x`. Plates always get their contour; members
 //! get a face contour where copes, openings or cuts at an angle to the axis
-//! change that face. What the format here does not carry (cuts through part
-//! of a wall, cuts at an angle to a wall, holes and cuts in round tubes) is
-//! listed as warnings and repeated in the file as `**` comments.
+//! change that face. What the format here does not carry (non-rectangular
+//! cuts through part of a wall, cuts at an angle to a wall, holes and cuts in
+//! round tubes) is listed as warnings and repeated in the file as `**`
+//! comments.
 mod faces;
 
 use faces::{Effect, Wall};
@@ -57,6 +60,11 @@ pub struct NcFile {
     /// Slotted holes: face, x and y of the middle, diameter, slot length
     /// (centre distance of the half circles), angle of the slot to x (°).
     pub slots: Vec<(Face, f64, f64, f64, f64, f64)>,
+    /// Rectangular pockets through part of the wall thickness: face, x and y
+    /// of the middle, width (side along the angle), height, angle of the
+    /// width to x (°), depth from the named face (mm). Written as
+    /// rectangular holes with a depth in `BO`.
+    pub pockets: Vec<(Face, f64, f64, f64, f64, f64, f64)>,
     /// Face contours written as `AK` (outer) and `IK` (inner, `true`).
     pub contours: Vec<(Face, bool, Vec<[f64; 2]>)>,
     /// Part mark (`SI`): face, lower left corner of the text, text.
@@ -376,6 +384,8 @@ fn part_file_extended(
     // Face regions.
     let mut contours: Vec<(Face, bool, Vec<[f64; 2]>)> = Vec::new();
     let mut regions: Vec<Vec<Vec<[f64; 2]>>> = Vec::new();
+    // Pockets in wall coordinates: face, middle, width, height, angle, depth.
+    let mut raw_pockets = Vec::new();
     for wall in &walls {
         let (mut halves, mut removed, mut gone, mut touched) =
             (Vec::new(), Vec::new(), false, false);
@@ -392,6 +402,11 @@ fn part_file_extended(
                     touched = true;
                 }
                 Effect::Gone => gone = true,
+                Effect::Partial(polygon, levels) => match pocket(wall, plate, &polygon, levels) {
+                    Ok(Some(p)) => raw_pockets.push(p),
+                    Ok(None) => {}
+                    Err(why) => warnings.push(why.into()),
+                },
                 Effect::Unsupported(why) => warnings.push(why.into()),
             }
         }
@@ -446,6 +461,19 @@ fn part_file_extended(
         }
     }
 
+    let mut pockets: Vec<_> = raw_pockets
+        .into_iter()
+        .map(|(face, middle, width, height, angle, depth)| {
+            let [x, y] = shift(middle);
+            (face, x, y, width, height, angle, depth)
+        })
+        .collect();
+    pockets.sort_by(|a, b| {
+        (a.0, a.1, a.2)
+            .partial_cmp(&(b.0, b.1, b.2))
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+
     // Holes on the walls they cross.
     let mut holes = Vec::new();
     let mut slots = Vec::new();
@@ -475,7 +503,7 @@ fn part_file_extended(
                 let through = a.min(b) <= from + 1e-6 && a.max(b) >= to - 1e-6;
                 if !through {
                     // BO depth is measured inward from the named DSTV face.
-                    let enters_from_low = !plate && matches!(wall.face, Face::Web | Face::Bottom);
+                    let enters_from_low = named_side_low(plate, wall.face);
                     let depth = if enters_from_low && along > 0. && a <= from + 1e-6 {
                         Some(b - from)
                     } else if !enters_from_low && along < 0. && a >= to - 1e-6 {
@@ -636,7 +664,7 @@ fn part_file_extended(
             }
         }
     }
-    if !holes.is_empty() || !slots.is_empty() || !blind_holes.is_empty() {
+    if !holes.is_empty() || !slots.is_empty() || !blind_holes.is_empty() || !pockets.is_empty() {
         line("BO");
         for (face, x, y, d) in &holes {
             line(&format!("  {} {x:>10.2} {y:>10.2} {d:>8.2}", face.letter()));
@@ -652,6 +680,19 @@ fn part_file_extended(
                 "  {} {x:>10.2} {y:>10.2} {d:>8.2} {:>8.2}l {slot:>8.2} {:>8.2} {angle:>8.2}",
                 face.letter(),
                 0.0,
+                0.0
+            ));
+        }
+        // DSTV NC, edition 7 (July 1998), pp. 10-11: a rectangular hole is
+        // `d t l b h w`; `t` is the depth from the named face (0 = through),
+        // `b` and `h` are the side lengths between the centres of the corner
+        // circles of diameter `d`, `w` the angle of `b` to x. Sharp corners
+        // of the model pocket give `d = 0`. Edition 8 (XML `ohjob`, depth,
+        // width, height) carries the same fields.
+        for (face, x, y, width, height, angle, depth) in &pockets {
+            line(&format!(
+                "  {}{x:>10.2}u{y:>10.2} {:>8.2} {depth:>8.2}l {width:>8.2} {height:>8.2} {angle:>8.2}",
+                face.letter(),
                 0.0
             ));
         }
@@ -679,12 +720,126 @@ fn part_file_extended(
         holes,
         blind_holes,
         slots,
+        pockets,
         contours,
         marking,
         angles,
         warnings,
         bending_card: None,
     })
+}
+
+/// `true` when the DSTV face of the wall is its low side along `C`, the side
+/// a depth is measured from (BO, edition 7, p. 11: depth from the named face).
+fn named_side_low(plate: bool, face: Face) -> bool {
+    !plate && matches!(face, Face::Web | Face::Bottom)
+}
+
+type RawPocket = (Face, [f64; 2], f64, f64, f64, f64);
+
+/// A cut through part of the wall thickness as a rectangular hole with a
+/// depth: `Ok(None)` when it misses the wall, `Err` when DSTV cannot carry it.
+fn pocket(
+    wall: &Wall,
+    plate: bool,
+    polygon: &[[f64; 2]],
+    (lo, hi): (f64, f64),
+) -> Result<Option<RawPocket>, &'static str> {
+    let (from, to) = wall.through;
+    let depth = if named_side_low(plate, wall.face) {
+        (lo <= from + 1e-6).then_some(hi - from)
+    } else {
+        (hi >= to - 1e-6).then_some(to - lo)
+    }
+    .ok_or("вырез на часть толщины не со стороны грани DSTV не передан")?;
+    let depth = ((depth * 100.) + 1e-9).floor() / 100.;
+    if depth < 0.01 {
+        return Ok(None);
+    }
+    let (mut middle, mut width, mut height, angle) =
+        rectangle(polygon).ok_or("вырез на часть толщины непрямоугольной формы не передан")?;
+    let (min, max) = bounds(&wall.base);
+    if angle == 0. {
+        // Sides along the wall axes: keep the part on the wall.
+        let x0 = (middle[0] - width / 2.).max(min[0]);
+        let x1 = (middle[0] + width / 2.).min(max[0]);
+        let y0 = (middle[1] - height / 2.).max(min[1]);
+        let y1 = (middle[1] + height / 2.).min(max[1]);
+        if x1 - x0 < 1e-6 || y1 - y0 < 1e-6 {
+            return Ok(None);
+        }
+        (middle, width, height) = ([(x0 + x1) / 2., (y0 + y1) / 2.], x1 - x0, y1 - y0);
+    } else {
+        let a = angle.to_radians();
+        let (c, s) = (a.cos(), a.sin());
+        let inside = [(-1., -1.), (1., -1.), (1., 1.), (-1., 1.)]
+            .iter()
+            .all(|(i, j)| {
+                let p = [
+                    middle[0] + (i * width * c - j * height * s) / 2.,
+                    middle[1] + (i * width * s + j * height * c) / 2.,
+                ];
+                (0..2).all(|k| p[k] >= min[k] - 1e-6 && p[k] <= max[k] + 1e-6)
+            });
+        if !inside {
+            return Err("вырез на часть толщины под углом у кромки грани не передан");
+        }
+    }
+    Ok(Some((wall.face, middle, width, height, angle, depth)))
+}
+
+/// Middle, side lengths and angle (°) of a rectangle. The first length lies
+/// along the side within ±45° of `u`; the angle is in (−45°, 45°].
+fn rectangle(polygon: &[[f64; 2]]) -> Option<([f64; 2], f64, f64, f64)> {
+    let mut p: Vec<[f64; 2]> = Vec::new();
+    for q in polygon {
+        if p.last()
+            .is_none_or(|l: &[f64; 2]| (l[0] - q[0]).hypot(l[1] - q[1]) > 1e-6)
+        {
+            p.push(*q);
+        }
+    }
+    if p.len() > 1 && (p[0][0] - p[p.len() - 1][0]).hypot(p[0][1] - p[p.len() - 1][1]) <= 1e-6 {
+        p.pop();
+    }
+    if p.len() != 4 {
+        return None;
+    }
+    let edge = |i: usize| {
+        let (a, b) = (p[i], p[(i + 1) % 4]);
+        [b[0] - a[0], b[1] - a[1]]
+    };
+    for i in 0..4 {
+        let (a, b) = (edge(i), edge((i + 1) % 4));
+        let (la, lb) = (a[0].hypot(a[1]), b[0].hypot(b[1]));
+        if la < 1e-6 || lb < 1e-6 || (a[0] * b[0] + a[1] * b[1]).abs() > 1e-6 * la * lb {
+            return None;
+        }
+    }
+    let middle = [
+        p.iter().map(|q| q[0]).sum::<f64>() / 4.,
+        p.iter().map(|q| q[1]).sum::<f64>() / 4.,
+    ];
+    let fold = |e: [f64; 2]| {
+        let mut a = e[1].atan2(e[0]).to_degrees();
+        while a > 90. + 1e-9 {
+            a -= 180.;
+        }
+        while a <= -90. + 1e-9 {
+            a += 180.;
+        }
+        a
+    };
+    let (e0, e1) = (edge(0), edge(1));
+    let (l0, l1) = (e0[0].hypot(e0[1]), e1[0].hypot(e1[1]));
+    let (a0, a1) = (fold(e0), fold(e1));
+    let (width, height, angle) = if a0 > -45. + 1e-9 && a0 <= 45. + 1e-9 {
+        (l0, l1, a0)
+    } else {
+        (l1, l0, a1)
+    };
+    let angle = if angle.abs() < 1e-9 { 0. } else { angle };
+    Some((middle, width, height, angle))
 }
 
 fn faces_dot(a: [f64; 3], b: [f64; 3]) -> f64 {

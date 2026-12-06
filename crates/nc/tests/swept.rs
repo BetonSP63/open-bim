@@ -211,6 +211,10 @@ fn holes_on_both_legs_are_drilled_on_the_flat_stock() {
     assert_eq!(nc.holes[0], (Face::Web, 140., 40., 12.));
     let (face, station, transverse, diameter) = nc.holes[1];
     assert_eq!((face, transverse, diameter), (Face::Web, 55., 12.));
+    // Analytically: first leg 200, neutral arc (R + t/2)·|angle|, then 50 mm
+    // along the second leg from its tangent point.
+    let analytic = 200. + (30. + 10. / 2.) * std::f64::consts::FRAC_PI_2 + 50.;
+    assert!((station - analytic).abs() < 1e-6);
     assert!((station - 304.977_871).abs() < 1e-6);
     assert!(project.element_volume_mm3(part).unwrap() < 402_800.);
 }
@@ -257,4 +261,33 @@ fn bend_block_is_a_whole_record_right_before_the_single_terminator() {
     assert_eq!(ka + 2, lines.len() - 1, "KA record directly before EN");
     assert!(lines.iter().position(|l| *l == "BO").unwrap() < ka);
     assert!(text.ends_with("\nEN\n"));
+}
+
+#[test]
+fn bend_record_follows_the_documented_plate_and_flips_with_the_angle() {
+    // docs/swept-parts.md: width 100, t = 10, legs 200 and 150, R = 30, 90°.
+    let allowance = (30. + 10. / 2.) * std::f64::consts::FRAC_PI_2;
+    for sign in [1., -1.] {
+        let (p, id) = part(SweptPart::BentPlate {
+            width: 100.,
+            first_length: 200.,
+            second_length: 150.,
+            radius: 30.,
+            angle: sign * std::f64::consts::FRAC_PI_2,
+        });
+        let file = part_file(&p, id, "1", 1).unwrap();
+        assert!((file.length - (350. + allowance)).abs() < 1e-9);
+        assert!((file.length - 404.978).abs() < 1e-3);
+        let axis = 200. + allowance / 2.;
+        assert!((axis - 227.489).abs() < 1e-3);
+        // KA: both ends of the axis across the stock, signed angle, radius.
+        assert_eq!(
+            bend_record(&file.text),
+            [227.49, 0., 227.49, 100., sign * 90., 30.]
+        );
+        let card = file.bending_card.unwrap();
+        assert!(card.contains("Границы зоны сгиба от торца: 200.000; 254.978 мм"));
+        assert!(card.contains("Ось сгиба от торца: 227.489 мм"));
+        assert!(file.warnings.iter().all(|w| !w.contains("часть толщины")));
+    }
 }
