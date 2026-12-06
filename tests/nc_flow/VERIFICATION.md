@@ -46,8 +46,8 @@ OPEN_BIM_BLESS=1 cargo test -p open-bim-nc --test independent_reader   # пер�
 
 ## Результаты
 
-Дата: 2026-12-06. Ветка `jarvis/1.0-06-nc-dstv-verification` от `e4bcac8`
-(версия 0.2.17). rustc 1.99.0, Python 3.13.5, Linux x86_64; тот же Rust-тест
+Дата: 2026-12-06. Ветка `jarvis/1.0-06-nc-dstv-verification` от `6a16769`
+(версия 0.2.18). rustc 1.99.0, Python 3.13.5, Linux x86_64; тот же Rust-тест
 идёт в CI на Linux, macOS и Windows.
 
 | Файл | Источник | `dstv` 0.8.0 | `dstvparser` 0.1.2 |
