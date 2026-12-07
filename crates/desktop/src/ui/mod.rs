@@ -65,6 +65,7 @@ pub enum Mode {
 pub enum Request {
     Action(Action),
     SaveAs,
+    Fullscreen(bool),
     Fit,
     View(NamedView),
     /// A project finished loading in the background.
@@ -232,6 +233,7 @@ pub struct Workbench {
     pub fewer_properties: bool,
     /// Light or dark theme; applied on the next frame.
     pub light_theme: bool,
+    pub expanded_workspace: bool,
     pub theme_applied: Option<bool>,
     pub quick_launch: String,
     pub search: String,
@@ -433,6 +435,7 @@ impl Workbench {
             property_search: String::new(),
             fewer_properties: false,
             light_theme: true,
+            expanded_workspace: false,
             work_area: true,
             detail: Default::default(),
             components: Default::default(),
@@ -951,6 +954,7 @@ impl Workbench {
                 | Cmd::ModeModel
                 | Cmd::ModeDrawings
                 | Cmd::ModeReports
+                | Cmd::ToggleExpandedWorkspace
         );
         if self.busy() && !neutral && cmd != Cmd::CancelTool {
             self.message("Дождитесь завершения или отмените операцию (Esc)");
@@ -1767,6 +1771,11 @@ impl Workbench {
                 } else {
                     "Рабочая область скрыта"
                 });
+            }
+            Cmd::ToggleExpandedWorkspace => {
+                self.expanded_workspace = !self.expanded_workspace;
+                self.focus_target = None;
+                return Some(Request::Fullscreen(self.expanded_workspace));
             }
             Cmd::ToggleTheme => {
                 self.light_theme = !self.light_theme;

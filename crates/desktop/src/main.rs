@@ -674,6 +674,9 @@ impl Desktop {
             }
             match request {
                 Request::SaveAs => self.save_as(),
+                Request::Fullscreen(value) => {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(value));
+                }
                 Request::Projection(orthographic) => self.camera.orthographic = orthographic,
                 Request::Zoom(delta) => self.camera.zoom(delta),
                 Request::CenterAt(point) => self.camera.look_at(point),
@@ -1050,7 +1053,11 @@ impl eframe::App for Desktop {
             .selected_viewport()
             .or_else(|| self.bench.editor.selected.first().copied());
         self.bench.bcf_view_state(&mut self.view);
-        egui::CentralPanel::default().show(ui, |ui| {
+        let mut central = egui::CentralPanel::default();
+        if self.bench.expanded_workspace && self.bench.mode == open_bim_desktop::ui::Mode::Model {
+            central = central.frame(egui::Frame::NONE);
+        }
+        central.show(ui, |ui| {
             if self.bench.central(ui) {
                 return;
             }

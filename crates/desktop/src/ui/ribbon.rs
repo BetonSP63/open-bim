@@ -384,6 +384,11 @@ pub fn groups(tab: RibbonTab) -> Vec<(&'static str, Vec<Item>)> {
                     small(Cmd::Fit, Icon::WorkArea, "Вписать"),
                     small(Cmd::FitSelected, Icon::WorkArea, "Вписать выбранные"),
                     small(Cmd::ToggleTheme, Icon::Show, "Тема"),
+                    small(
+                        Cmd::ToggleExpandedWorkspace,
+                        Icon::WorkArea,
+                        "Развернуть экран",
+                    ),
                     small(Cmd::ZoomIn, Icon::Search, "Увеличить"),
                     small(Cmd::ZoomOut, Icon::Search, "Уменьшить"),
                     small(Cmd::PreviousView, Icon::Search, "Предыдущий вид"),
