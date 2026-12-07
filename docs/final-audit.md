@@ -16,6 +16,11 @@
 > is `release=1.1` (status remains `open`). Parts 2–4 (#112, #113, #114) move
 > to 1.1. The shared-folder menu, local copy and revisions already delivered
 > in #111 stay in the 1.0 code and in the row evidence.
+>
+> **Update 2026-12-08.** Owner decision 2026-12-08: the `api` and
+> `windows-linux` rows are `release=1.1` (status remains `open`). API
+> (#115, #116) and the Linux/Windows installers (#109, #110) move to 1.1.
+> The only remaining 1.0 row is `nc-dstv` (manual DSTV check).
 
 **Verdict: Open BIM is not a full functional equivalent of commercial steel detailing software.**
 The verified scope is a first steel workflow on macOS ARM64 (model → connections
