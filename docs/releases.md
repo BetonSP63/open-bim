@@ -1,5 +1,13 @@
 # Releases
 
+## 0.2.21 — development
+
+Не оформленный GitHub Release. Решение владельца от 8 декабря 2026 года:
+публичный API (#115, #116) и установщики Linux и Windows (#109, #110)
+переносятся в выпуск 1.1. Строки `api` и `windows-linux` в матрице паритета
+получают `release=1.1`, статус остаётся `open`. Единственный оставшийся пункт
+1.0 — ручная проверка DSTV в просмотрщике станка (`nc-dstv`).
+
 ## 0.2.20 — development
 
 Not a packaged GitHub Release. Adds BCF 2.1/3.0 topic interchange, clash and
@@ -215,9 +223,9 @@ revisions (#111) stay in 1.0.
 
 Started on the КЖ critical path (not a 1.0 close-out): bar shape types and
 automatic slab meshes, U-bars and frogs (`docs/rebar.md`). Still open for 1.0:
-BCF issues (#107), Linux/Windows packages (#109, #110, phase 6), the public
-API (#115, #116), and a manual DSTV machine-viewer check for `nc-dstv`.
-Collaboration parts 2–4 (#112, #113, #114) are in 1.1.
+a manual DSTV machine-viewer check for `nc-dstv`. Owner decision (2026-12-08):
+the public API (#115, #116) and the Linux/Windows installers (#109, #110) move
+to 1.1. Collaboration parts 2–4 (#112, #113, #114) are in 1.1.
 
 ## 0.1.0 — first steel release (local, macOS ARM64)
 
