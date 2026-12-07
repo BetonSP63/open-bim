@@ -132,7 +132,7 @@ pub fn groups(tab: RibbonTab) -> Vec<(&'static str, Vec<Item>)> {
                 "Оси и уровни",
                 vec![
                     item(Cmd::GridDialog, Icon::Grid, "Сетка"),
-                    small(Cmd::ToolAxis, Icon::Grid, "Ось"),
+                    small(Cmd::ToolAxis, Icon::Axis, "Ось"),
                 ],
             ),
             (
@@ -140,9 +140,9 @@ pub fn groups(tab: RibbonTab) -> Vec<(&'static str, Vec<Item>)> {
                 vec![
                     item(Cmd::ToolColumn, Icon::Column, "Колонна"),
                     item(Cmd::ToolBeam, Icon::Beam, "Балка"),
-                    small(Cmd::ToolCurvedBeam, Icon::Beam, "Гнутая балка"),
-                    small(Cmd::ToolPolyBeam, Icon::Beam, "Полибалка"),
-                    small(Cmd::ToolTwin, Icon::Beam, "Сдвоенный профиль"),
+                    small(Cmd::ToolCurvedBeam, Icon::CurvedBeam, "Гнутая балка"),
+                    small(Cmd::ToolPolyBeam, Icon::PolyBeam, "Полибалка"),
+                    small(Cmd::ToolTwin, Icon::TwinBeam, "Сдвоенный профиль"),
                 ],
             ),
             (
@@ -178,10 +178,14 @@ pub fn groups(tab: RibbonTab) -> Vec<(&'static str, Vec<Item>)> {
                 "Сборка",
                 vec![
                     small(Cmd::AssemblyCreate, Icon::Assembly, "Сборка"),
-                    small(Cmd::AssemblyAdd, Icon::Assembly, "Добавить в сборку"),
-                    small(Cmd::AssemblyRemove, Icon::Assembly, "Удалить из сборки"),
-                    small(Cmd::AssemblySetMain, Icon::Assembly, "Главная деталь"),
-                    small(Cmd::AssemblyExplode, Icon::Assembly, "Разбить сборку"),
+                    small(Cmd::AssemblyAdd, Icon::AssemblyAdd, "Добавить в сборку"),
+                    small(
+                        Cmd::AssemblyRemove,
+                        Icon::AssemblyRemove,
+                        "Удалить из сборки",
+                    ),
+                    small(Cmd::AssemblySetMain, Icon::AssemblyMain, "Главная деталь"),
+                    small(Cmd::AssemblyExplode, Icon::AssemblySplit, "Разбить сборку"),
                     small(Cmd::AutoAssemblies, Icon::Assembly, "Сборки по швам"),
                 ],
             ),
@@ -296,9 +300,9 @@ pub fn groups(tab: RibbonTab) -> Vec<(&'static str, Vec<Item>)> {
             (
                 "Изменить",
                 vec![
-                    item(Cmd::Measure, Icon::Move, "Измерить"),
+                    item(Cmd::Measure, Icon::Measure, "Измерить"),
                     item(Cmd::CopyByPicks, Icon::Copy, "Копировать"),
-                    item(Cmd::Paste, Icon::Copy, "Вставить"),
+                    item(Cmd::Paste, Icon::Paste, "Вставить"),
                     small(Cmd::CopyToClipboard, Icon::Copy, "Копировать в буфер"),
                     item(Cmd::MoveByPicks, Icon::Move, "Переместить"),
                     small(Cmd::CopySpecial, Icon::Copy, "Копировать специально"),
@@ -315,7 +319,7 @@ pub fn groups(tab: RibbonTab) -> Vec<(&'static str, Vec<Item>)> {
                 "Построения",
                 vec![
                     item(Cmd::GridDialog, Icon::Grid, "Сетка"),
-                    small(Cmd::ToolAxis, Icon::Grid, "Ось"),
+                    small(Cmd::ToolAxis, Icon::Axis, "Ось"),
                     small(Cmd::ConstructionPoint, Icon::SnapEnd, "Точка"),
                     small(Cmd::PointsOnLine, Icon::SnapEnd, "Точки на линии"),
                     small(Cmd::Parametric, Icon::Grid, "Параметрическое моделирование"),
@@ -804,7 +808,7 @@ impl Workbench {
         let tip = it.cmd.map_or(UNAVAILABLE.to_string(), tooltip);
         let selected = it.cmd.is_some_and(|c| self.ribbon_selected(c));
         let response = if it.small {
-            icons::small_button(ui, it.icon, it.label, &tip, enabled, selected)
+            icons::small_command(ui, it.icon, it.label, &tip, enabled, selected)
         } else {
             icons::button(
                 ui,
