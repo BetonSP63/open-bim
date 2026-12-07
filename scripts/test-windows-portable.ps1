@@ -19,7 +19,7 @@ try {
         }
     }
     $output = Join-Path $testRoot 'Выпуск'
-    & (Join-Path $app 'open-bim-release.exe') (Join-Path $app 'examples/steel-release.obim') $output
+    & (Join-Path $app 'open-bim-release.exe') (Join-Path $app 'examples/steel-release.obim') $output --auto-assemblies
     if ($LASTEXITCODE -ne 0) { throw "Packaged release command failed: $LASTEXITCODE" }
     $parts = Get-Item -LiteralPath (Join-Path $output 'ведомость-деталей.csv')
     if ($parts.Length -eq 0) { throw 'Packaged release command produced an empty parts list' }
