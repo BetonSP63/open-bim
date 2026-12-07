@@ -31,6 +31,12 @@ sheets, precast arrangement and concrete general arrangement together as
 
 ## Saving and closing
 
+The workspace ribbon keeps «Файл» visible while tabs scroll. Tabs use
+icon-and-text buttons, expanded command groups have captions, and the active
+tool uses the same highlight as the selected side pane. In «Поиск команд»,
+use Up and Down to choose a result, Enter to run it and Escape to return to
+the model without cancelling a tool already in progress.
+
 Windows-specific controls and first-launch behaviour are documented in
 `docs/windows-interface.md`: native file dialogs, Ctrl shortcuts without CAD
 conflicts, bounded DPI layout and a user-owned default project in the Windows

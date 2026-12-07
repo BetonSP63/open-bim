@@ -6,6 +6,9 @@ pub enum Icon {
     Column,
     Beam,
     Plate,
+    Gusset,
+    Stiffener,
+    BentPlate,
     Bolt,
     Weld,
     BoltDetail,
@@ -40,7 +43,8 @@ pub enum Icon {
     Redo,
     Help,
     History,
-    Menu,
+    Folder,
+    Layers,
     Select,
     SnapEnd,
     SnapMid,
@@ -139,7 +143,7 @@ pub fn paint(painter: &egui::Painter, rect: Rect, icon: Icon, color: Color32, en
     } else {
         Color32::from_gray(185)
     };
-    let s = Stroke::new((rect.width() / 22.).max(1.), ink);
+    let s = Stroke::new((rect.width() / 18.).max(1.2), ink);
     let thin = Stroke::new((rect.width() / 32.).max(0.8), ink);
     let r = rect.shrink(rect.width() * 0.08);
     let p = painter;
@@ -177,6 +181,29 @@ pub fn paint(painter: &egui::Painter, rect: Rect, icon: Icon, color: Color32, en
             steel,
             s,
         ),
+        Icon::Gusset => {
+            poly(p, r, &[(0.18, 0.18), (0.18, 0.82), (0.82, 0.82)], steel, s);
+        }
+        Icon::Stiffener => {
+            i_section(p, r.shrink(r.width() * 0.12), Color32::TRANSPARENT, thin);
+            line(p, r, (0.69, 0.21), (0.69, 0.79), s);
+        }
+        Icon::BentPlate => {
+            poly(
+                p,
+                r,
+                &[(0.10, 0.47), (0.50, 0.68), (0.50, 0.85), (0.10, 0.63)],
+                steel,
+                s,
+            );
+            poly(
+                p,
+                r,
+                &[(0.50, 0.68), (0.88, 0.26), (0.88, 0.44), (0.50, 0.85)],
+                steel,
+                s,
+            );
+        }
         Icon::Bolt => {
             poly(
                 p,
@@ -616,10 +643,30 @@ pub fn paint(painter: &egui::Painter, rect: Rect, icon: Icon, color: Color32, en
                 Color32::WHITE,
             );
         }
-        Icon::Menu => {
-            for y in [0.25, 0.5, 0.75] {
-                line(p, r, (0.15, y), (0.85, y), s);
+        Icon::Folder => {
+            let points = [
+                (0.10, 0.26),
+                (0.40, 0.26),
+                (0.51, 0.38),
+                (0.90, 0.38),
+                (0.90, 0.80),
+                (0.10, 0.80),
+                (0.10, 0.26),
+            ];
+            for pair in points.windows(2) {
+                line(p, r, pair[0], pair[1], s);
             }
+        }
+        Icon::Layers => {
+            poly(
+                p,
+                r,
+                &[(0.08, 0.40), (0.50, 0.16), (0.92, 0.40), (0.50, 0.64)],
+                Color32::TRANSPARENT,
+                s,
+            );
+            line(p, r, (0.08, 0.61), (0.50, 0.85), s);
+            line(p, r, (0.50, 0.85), (0.92, 0.61), s);
         }
         Icon::Select => poly(
             p,
@@ -770,6 +817,30 @@ pub fn paint(painter: &egui::Painter, rect: Rect, icon: Icon, color: Color32, en
     }
 }
 
+fn button_ink(ui: &egui::Ui, rect: Rect, response: &egui::Response, selected: bool) -> Color32 {
+    let v = ui.visuals();
+    if selected || response.hovered() || response.has_focus() {
+        let focused = response.has_focus();
+        let fill = if selected {
+            super::theme::selected_fill(v)
+        } else {
+            v.widgets.hovered.weak_bg_fill
+        };
+        let outline = if focused {
+            Stroke::new(2., super::theme::accent(v))
+        } else {
+            Stroke::NONE
+        };
+        ui.painter()
+            .rect(rect, 7., fill, outline, egui::StrokeKind::Inside);
+    }
+    if selected {
+        super::theme::accent(v)
+    } else {
+        v.text_color()
+    }
+}
+
 /// Small ribbon button: 16 px icon and the caption on one line (the ribbon
 /// stacks three of them in a column).
 pub fn small_button(
@@ -800,22 +871,12 @@ pub fn small_button(
         egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, selected, name)
     });
     if ui.is_rect_visible(rect) {
-        let visuals = ui.style().interact_selectable(&response, selected);
-        if selected || response.hovered() || response.has_focus() {
-            ui.painter().rect(
-                rect,
-                3.,
-                visuals.weak_bg_fill,
-                visuals.bg_stroke,
-                egui::StrokeKind::Inside,
-            );
-        }
-        let ink = ui.visuals().widgets.inactive.fg_stroke.color;
+        let ink = button_ink(ui, rect, &response, selected);
         let icon_rect =
             Rect::from_min_size(pos2(rect.min.x + 4., rect.center().y - 8.), vec2(16., 16.));
         paint(ui.painter(), icon_rect, icon, ink, enabled);
         let color = if enabled {
-            ui.visuals().text_color()
+            ink
         } else {
             ui.visuals().weak_text_color()
         };
@@ -873,7 +934,11 @@ pub fn button(
             .size()
     });
     let width = caption_size.map_or(size + 8., |s| (s.x + 10.).max(size + 8.));
-    let height = size + 6. + caption_size.map_or(0., |s| s.y + 2.);
+    let height = if caption.is_some() {
+        size + 40.
+    } else {
+        size + 6.
+    };
     let sense = if enabled {
         egui::Sense::click()
     } else {
@@ -885,25 +950,15 @@ pub fn button(
         egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, selected, name)
     });
     if ui.is_rect_visible(rect) {
-        let visuals = ui.style().interact_selectable(&response, selected);
-        if selected || response.hovered() || response.has_focus() {
-            ui.painter().rect(
-                rect,
-                3.,
-                visuals.weak_bg_fill,
-                visuals.bg_stroke,
-                egui::StrokeKind::Inside,
-            );
-        }
+        let ink = button_ink(ui, rect, &response, selected);
         let icon_rect = Rect::from_min_size(
             pos2(rect.center().x - size / 2., rect.min.y + 3.),
             vec2(size, size),
         );
-        let ink = ui.visuals().widgets.inactive.fg_stroke.color;
         paint(ui.painter(), icon_rect, icon, ink, enabled);
         if let Some(c) = caption {
             let color = if enabled {
-                ui.visuals().text_color()
+                ink
             } else {
                 ui.visuals().weak_text_color()
             };

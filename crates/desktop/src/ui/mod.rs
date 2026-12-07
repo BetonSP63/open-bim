@@ -3611,6 +3611,7 @@ impl Workbench {
         }
         self.engine.plate_mode = self.editor.draft.plate_mode;
         self.keytips_input(&ctx, &mut requests);
+        self.dismiss_command_search(&ctx);
         self.lock_keys(&ctx);
         // Text for an existing point command takes focus before global
         // shortcuts. A key starting a new command cannot become its first point.

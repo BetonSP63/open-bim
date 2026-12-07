@@ -1,4 +1,4 @@
-//! Dark engineering theme with WCAG 2.1 contrast ≥ 4.5:1 for text and a
+//! Workspace themes with WCAG 2.1 contrast ≥ 4.5:1 for text and a
 //! clearly visible keyboard-focus ring.
 use eframe::egui::{self, Color32, Stroke};
 
@@ -25,20 +25,27 @@ pub const WARNING: Color32 = Color32::from_rgb(255, 196, 0);
 pub const ERROR: Color32 = Color32::from_rgb(255, 120, 120);
 pub const OK: Color32 = Color32::from_rgb(90, 200, 120);
 
-/// Light palette: light grey chrome, white panels, blue accents.
-pub const LIGHT_FOCUS: Color32 = Color32::from_rgb(31, 95, 173);
-/// Status bar (blue band at the bottom of the window).
-pub const STATUS_BG: Color32 = Color32::from_rgb(30, 90, 168);
-pub const STATUS_TEXT: Color32 = Color32::WHITE;
-/// Ribbon background in the light theme.
-pub const RIBBON_BG: Color32 = Color32::from_rgb(247, 248, 250);
+pub const LIGHT_FOCUS: Color32 = Color32::from_rgb(25, 79, 181);
+pub const BRAND: Color32 = LIGHT_FOCUS;
+pub const RIBBON_BG: Color32 = Color32::from_rgb(248, 249, 252);
 
-/// Ribbon background: light band, or the faint panel colour in dark theme.
 pub fn ribbon_bg(v: &egui::Visuals) -> Color32 {
     if v.dark_mode {
         v.faint_bg_color
     } else {
         RIBBON_BG
+    }
+}
+
+pub fn accent(v: &egui::Visuals) -> Color32 {
+    if v.dark_mode { FOCUS } else { LIGHT_FOCUS }
+}
+
+pub fn selected_fill(v: &egui::Visuals) -> Color32 {
+    if v.dark_mode {
+        Color32::from_rgb(35, 54, 80)
+    } else {
+        Color32::from_rgb(226, 236, 255)
     }
 }
 
@@ -50,28 +57,42 @@ pub fn ok(visuals: &egui::Visuals) -> Color32 {
     }
 }
 
+fn rounded(mut v: egui::Visuals) -> egui::Visuals {
+    v.window_corner_radius = egui::CornerRadius::same(12);
+    v.menu_corner_radius = egui::CornerRadius::same(10);
+    for widget in [
+        &mut v.widgets.inactive,
+        &mut v.widgets.hovered,
+        &mut v.widgets.active,
+        &mut v.widgets.open,
+    ] {
+        widget.corner_radius = egui::CornerRadius::same(6);
+    }
+    v
+}
+
 pub fn light_visuals() -> egui::Visuals {
-    let mut v = egui::Visuals::light();
+    let mut v = rounded(egui::Visuals::light());
     let text = Color32::from_rgb(29, 31, 35);
-    v.panel_fill = Color32::from_rgb(238, 240, 243);
+    v.panel_fill = Color32::from_rgb(241, 243, 247);
     v.window_fill = Color32::WHITE;
     v.extreme_bg_color = Color32::WHITE;
-    v.faint_bg_color = Color32::from_rgb(245, 246, 248);
+    v.faint_bg_color = Color32::from_rgb(246, 248, 252);
     v.widgets.noninteractive.fg_stroke = Stroke::new(1., text);
     v.widgets.noninteractive.bg_stroke = Stroke::new(1., Color32::from_rgb(205, 209, 216));
     v.widgets.inactive.fg_stroke = Stroke::new(1., text);
-    v.widgets.inactive.bg_fill = Color32::from_rgb(226, 229, 234);
-    v.widgets.inactive.weak_bg_fill = Color32::from_rgb(226, 229, 234);
+    v.widgets.inactive.bg_fill = Color32::from_rgb(233, 237, 244);
+    v.widgets.inactive.weak_bg_fill = Color32::from_rgb(233, 237, 244);
     // Text fields are white like windows: an outline keeps them visible.
     v.widgets.inactive.bg_stroke = Stroke::new(1., Color32::from_rgb(178, 184, 194));
     v.widgets.hovered.fg_stroke = Stroke::new(1.5, Color32::BLACK);
-    v.widgets.hovered.weak_bg_fill = Color32::from_rgb(214, 228, 245);
-    v.widgets.hovered.bg_fill = Color32::from_rgb(214, 228, 245);
+    v.widgets.hovered.weak_bg_fill = Color32::from_rgb(225, 233, 247);
+    v.widgets.hovered.bg_fill = Color32::from_rgb(225, 233, 247);
     v.widgets.active.bg_stroke = Stroke::new(2., LIGHT_FOCUS);
     v.widgets.active.fg_stroke = Stroke::new(2., Color32::BLACK);
     v.widgets.active.weak_bg_fill = Color32::from_rgb(196, 218, 243);
     v.widgets.active.bg_fill = Color32::from_rgb(196, 218, 243);
-    v.selection.bg_fill = Color32::from_rgb(31, 111, 197);
+    v.selection.bg_fill = Color32::from_rgb(25, 79, 181);
     v.selection.stroke = Stroke::new(1., Color32::WHITE);
     v.hyperlink_color = LIGHT_FOCUS;
     v.warn_fg_color = Color32::from_rgb(138, 90, 0);
@@ -81,8 +102,11 @@ pub fn light_visuals() -> egui::Visuals {
 }
 
 pub fn visuals() -> egui::Visuals {
-    let mut v = egui::Visuals::dark();
-    let text = Color32::from_gray(225);
+    let mut v = rounded(egui::Visuals::dark());
+    let text = Color32::from_rgb(230, 234, 241);
+    v.panel_fill = Color32::from_rgb(28, 32, 41);
+    v.window_fill = Color32::from_rgb(36, 41, 52);
+    v.faint_bg_color = Color32::from_rgb(32, 37, 47);
     v.override_text_color = None;
     v.widgets.noninteractive.fg_stroke = Stroke::new(1., Color32::from_gray(205));
     v.widgets.inactive.fg_stroke = Stroke::new(1., text);
@@ -150,7 +174,7 @@ pub fn text_pairs(v: &egui::Visuals) -> Vec<(&'static str, Color32, Color32)> {
         ("предупреждение", v.warn_fg_color, v.panel_fill),
         ("ошибка", v.error_fg_color, v.panel_fill),
         ("готово", ok(v), v.panel_fill),
-        ("строка состояния", STATUS_TEXT, STATUS_BG),
+        ("активный инструмент", accent(v), selected_fill(v)),
         ("лента", v.widgets.inactive.fg_stroke.color, ribbon_bg(v)),
         ("ссылка", v.hyperlink_color, v.panel_fill),
     ]

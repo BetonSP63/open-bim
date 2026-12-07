@@ -1,6 +1,4 @@
-//! Ribbon: «Файл» menu, tabs (МЕТАЛЛ … ОПАЛУБКА; concrete, rebar,
-//! analysis and formwork shown but disabled) and button groups, each button running a command
-//! of the registry. Shift+click opens the tool's properties first.
+//! Ribbon tabs and command groups. Shift+click opens tool properties.
 use super::chrome::{SidePanel, tooltip};
 use super::icons::{self, Icon};
 use super::{Cmd, Mode, Request, Workbench, commands, theme};
@@ -34,17 +32,31 @@ impl RibbonTab {
     ];
     pub fn title(self) -> &'static str {
         match self {
-            Self::Steel => "МЕТАЛЛ",
-            Self::Concrete => "БЕТОН",
-            Self::Rebar => "АРМАТУРА",
-            Self::Edit => "ПРАВКА",
-            Self::View => "ВИД",
-            Self::Drawings => "ЧЕРТЕЖИ И ОТЧЁТЫ",
-            Self::Manage => "УПРАВЛЕНИЕ",
-            Self::Analysis => "РАСЧЁТ И ПРОЕКТИРОВАНИЕ",
-            Self::Formwork => "ОПАЛУБКА",
+            Self::Steel => "Металл",
+            Self::Concrete => "Бетон",
+            Self::Rebar => "Арматура",
+            Self::Edit => "Правка",
+            Self::View => "Вид",
+            Self::Drawings => "Чертежи и отчёты",
+            Self::Manage => "Управление",
+            Self::Analysis => "Расчёт и проектирование",
+            Self::Formwork => "Опалубка",
         }
     }
+    fn icon(self) -> Icon {
+        match self {
+            Self::Steel => Icon::Beam,
+            Self::Concrete => Icon::ConcreteColumn,
+            Self::Rebar => Icon::Rebar,
+            Self::Edit => Icon::Move,
+            Self::View => Icon::View3d,
+            Self::Drawings => Icon::Drawing,
+            Self::Manage => Icon::Properties,
+            Self::Analysis => Icon::Clash,
+            Self::Formwork => Icon::Panel,
+        }
+    }
+
     /// Tabs whose every button is still a future tool are drawn dimmed.
     pub fn available(self) -> bool {
         groups(self)
@@ -105,9 +117,6 @@ const fn small(cmd: Cmd, icon: Icon, label: &'static str) -> Item {
     }
 }
 
-/// Width of the blue «Файл» strip at the left edge of the ribbon.
-const STRIP: f32 = 32.;
-
 pub const UNAVAILABLE: &str = "Будет в следующем выпуске";
 
 /// Ribbon content: groups of buttons per tab, in the order of the usual
@@ -140,9 +149,9 @@ pub fn groups(tab: RibbonTab) -> Vec<(&'static str, Vec<Item>)> {
                 "Пластины",
                 vec![
                     item(Cmd::ToolPlate, Icon::Plate, "Пластина"),
-                    small(Cmd::ToolGusset, Icon::Plate, "Косынка"),
-                    small(Cmd::ToolStiffener, Icon::Plate, "Ребро"),
-                    small(Cmd::ToolBentPlate, Icon::Plate, "Гнутый лист"),
+                    small(Cmd::ToolGusset, Icon::Gusset, "Косынка"),
+                    small(Cmd::ToolStiffener, Icon::Stiffener, "Ребро"),
+                    small(Cmd::ToolBentPlate, Icon::BentPlate, "Гнутый лист"),
                     small(Cmd::Item, Icon::Plate, "Элемент"),
                     small(Cmd::Families, Icon::Component, "Семейства"),
                 ],
@@ -541,85 +550,76 @@ pub fn groups(tab: RibbonTab) -> Vec<(&'static str, Vec<Item>)> {
 }
 
 impl Workbench {
+    pub(super) fn select_ribbon_tab(&mut self, tab: RibbonTab) {
+        self.ribbon_tab = tab;
+        if tab != RibbonTab::Drawings {
+            self.mode = Mode::Model;
+        }
+    }
+
     pub(super) fn ribbon(&mut self, ui: &mut egui::Ui, requests: &mut Vec<Request>) {
-        let tabs = egui::Panel::top("ribbon tabs").show(ui, |ui| {
-            egui::ScrollArea::horizontal()
-                .id_salt("ribbon tabs scroll")
-                .max_height(42.)
-                .show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = 14.;
-                        // Room for the blue «Файл» strip painted over both rows below.
-                        ui.add_space(STRIP - 4.);
-                        for tab in RibbonTab::ALL {
-                            let text = egui::RichText::new(tab.title());
-                            let text = if tab.available() || self.ribbon_tab == tab {
-                                text
-                            } else {
-                                text.color(ui.visuals().weak_text_color())
-                            };
-                            // The open tab is blue text with a blue underline, not a filled box.
-                            let open = self.ribbon_tab == tab;
-                            let accent = if ui.visuals().dark_mode {
-                                theme::FOCUS
-                            } else {
-                                theme::LIGHT_FOCUS
-                            };
-                            let response = ui
-                                .scope(|ui| {
-                                    ui.visuals_mut().selection.bg_fill = egui::Color32::TRANSPARENT;
-                                    ui.visuals_mut().selection.stroke.color = accent;
-                                    ui.selectable_label(open, text)
-                                })
-                                .inner;
-                            if open {
-                                let r = response.rect;
-                                ui.painter().line_segment(
-                                    [r.left_bottom(), r.right_bottom()],
-                                    egui::Stroke::new(2.5, accent),
-                                );
-                            }
-                            let response = if tab.available() {
-                                response
-                            } else {
-                                response.on_hover_text(UNAVAILABLE)
-                            };
-                            if tab == self.ribbon_tab
-                                && self.focus_target == Some(super::FocusArea::Ribbon)
-                            {
-                                self.focus_target = None;
-                                response.request_focus();
-                            }
-                            if self.keytips == super::keytips::KeyTips::Tabs
-                                && let Some(tip) = super::keytips::tab_tip(tab)
-                            {
-                                super::keytips::badge(ui.ctx(), response.rect, tip);
-                            }
-                            if response.clicked() {
-                                self.ribbon_tab = tab;
-                                if matches!(
-                                    tab,
-                                    RibbonTab::Steel
-                                        | RibbonTab::Edit
-                                        | RibbonTab::View
-                                        | RibbonTab::Manage
-                                ) {
-                                    self.mode = Mode::Model;
+        egui::Panel::top("ribbon tabs").show(ui, |ui| {
+            ui.horizontal(|ui| {
+                self.file_menu(ui, requests);
+                ui.separator();
+                let compact = ui.available_width() < 800.;
+                egui::ScrollArea::horizontal()
+                    .id_salt("ribbon tabs scroll")
+                    .max_height(42.)
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 3.;
+                            for tab in RibbonTab::ALL {
+                                let available = tab.available();
+                                let selected = self.ribbon_tab == tab;
+                                let tip = if available { tab.title() } else { UNAVAILABLE };
+                                let response = if compact && !selected {
+                                    icons::button(
+                                        ui,
+                                        tab.icon(),
+                                        16.,
+                                        None,
+                                        tab.title(),
+                                        tip,
+                                        available,
+                                        false,
+                                    )
+                                } else {
+                                    icons::small_button(
+                                        ui,
+                                        tab.icon(),
+                                        tab.title(),
+                                        tip,
+                                        available,
+                                        selected,
+                                    )
+                                };
+                                if tab == self.ribbon_tab
+                                    && self.focus_target == Some(super::FocusArea::Ribbon)
+                                {
+                                    self.focus_target = None;
+                                    response.request_focus();
+                                }
+                                if self.keytips == super::keytips::KeyTips::Tabs
+                                    && let Some(tip) = super::keytips::tab_tip(tab)
+                                {
+                                    super::keytips::badge(ui.ctx(), response.rect, tip);
+                                }
+                                if response.clicked() {
+                                    self.select_ribbon_tab(tab);
                                 }
                             }
-                        }
+                        });
                     });
-                });
+            });
         });
         let fill = theme::ribbon_bg(ui.visuals());
-        let ribbon = egui::Panel::top("ribbon")
+        egui::Panel::top("ribbon")
             .frame(egui::Frame::side_top_panel(ui.style()).fill(fill))
             .show(ui, |ui| {
                 let tab = self.ribbon_tab;
                 let leading_id = egui::Id::new(("ribbon leading width", tab.title()));
-                let leading = ui
-                    .data(|d| d.get_temp::<f32>(leading_id))
-                    .unwrap_or(STRIP + 64.);
+                let leading = ui.data(|d| d.get_temp::<f32>(leading_id)).unwrap_or(46.);
                 let available = ui.available_width() - leading;
                 let groups = groups(tab);
                 // Widths of the expanded groups, measured on earlier frames.
@@ -628,6 +628,9 @@ impl Workbench {
                     .data(|d| d.get_temp(widths_id))
                     .unwrap_or_else(|| vec![0.; groups.len()]);
                 widths.resize(groups.len(), 0.);
+                let height_id = widths_id.with("group height");
+                let previous_height = ui.data(|d| d.get_temp::<f32>(height_id)).unwrap_or(70.);
+                let mut group_height = 70_f32;
                 let collapsed = collapse(&widths, available);
                 let all = super::keytips::tab_items(tab);
                 let tips = super::keytips::button_tips(&all.iter().collect::<Vec<_>>());
@@ -637,12 +640,7 @@ impl Workbench {
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
                             let row_start = ui.cursor().left();
-                            // Three small buttons stacked; captions of groups
-                            // are not shown, as in the reference ribbon.
-                            // Leave space for the horizontal scrollbar below
-                            // the three-row buttons, including wrapped labels.
                             ui.set_min_height(92.);
-                            ui.add_space(STRIP - 4.);
                             self.select_tools(ui, requests);
                             ui.separator();
                             let leading = ui.cursor().left() - row_start;
@@ -678,7 +676,8 @@ impl Workbench {
                                 }
                                 let group_start = ui.cursor().left();
                                 ui.vertical(|ui| {
-                                    ui.horizontal(|ui| {
+                                    let row = ui.horizontal(|ui| {
+                                        ui.set_min_height(70.);
                                         // Large buttons in a row, small ones in columns of three.
                                         let mut column: Vec<&Item> = Vec::new();
                                         let mut cells: Vec<Vec<&Item>> = Vec::new();
@@ -709,6 +708,11 @@ impl Workbench {
                                             });
                                         }
                                     });
+                                    let height = row.response.rect.height();
+                                    group_height = group_height.max(height);
+                                    // Align captions without growing the ribbon beyond its tallest group.
+                                    ui.add_space((previous_height - height).max(0.));
+                                    ui.label(egui::RichText::new(*name).small().weak());
                                 });
                                 ui.separator();
                                 // collapse() adds eight points per group. Keep
@@ -717,42 +721,22 @@ impl Workbench {
                             }
                         })
                     });
-                ui.data_mut(|d| d.insert_temp(widths_id, widths));
+                ui.data_mut(|d| {
+                    d.insert_temp(widths_id, widths);
+                    d.insert_temp(height_id, group_height);
+                });
             });
-        self.file_strip(ui, tabs.response.rect.union(ribbon.response.rect), requests);
     }
 
-    /// Blue strip at the left edge of the tab row and the ribbon; its ☰
-    /// opens the «Файл» menu.
-    fn file_strip(&mut self, ui: &mut egui::Ui, rows: egui::Rect, requests: &mut Vec<Request>) {
-        let strip = egui::Rect::from_min_size(rows.min, egui::vec2(STRIP, rows.height()));
-        ui.painter().rect_filled(strip, 0., theme::STATUS_BG);
-        let button = egui::Rect::from_min_size(rows.min, egui::vec2(STRIP, STRIP));
-        let response = ui
-            .interact(button, egui::Id::new("file menu"), egui::Sense::click())
-            .on_hover_text("Файл: создать, открыть, сохранить, экспорт и импорт");
-        response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Файл"));
-        if response.hovered() {
-            ui.painter()
-                .rect_filled(button, 0., egui::Color32::from_white_alpha(40));
-        }
-        if cfg!(target_os = "windows") {
-            ui.painter().text(
-                button.center(),
-                egui::Align2::CENTER_CENTER,
-                "Файл",
-                egui::FontId::proportional(11.),
-                theme::STATUS_TEXT,
-            );
-        } else {
-            icons::paint(
-                ui.painter(),
-                button.shrink(8.),
-                Icon::Menu,
-                theme::STATUS_TEXT,
-                true,
-            );
-        }
+    fn file_menu(&mut self, ui: &mut egui::Ui, requests: &mut Vec<Request>) {
+        let response = icons::small_button(
+            ui,
+            Icon::Folder,
+            "Файл",
+            "Создать, открыть, сохранить, импортировать или экспортировать",
+            true,
+            false,
+        );
         egui::Popup::menu(&response).show(|ui| {
             for cmd in [
                 Cmd::NewProject,

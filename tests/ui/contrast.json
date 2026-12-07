@@ -1,14 +1,14 @@
 [
   {
-    "contrast": 10.83,
+    "contrast": 10.26,
     "pair": "текст панели"
   },
   {
-    "contrast": 10.83,
+    "contrast": 9.16,
     "pair": "текст окна"
   },
   {
-    "contrast": 8.7,
+    "contrast": 9.43,
     "pair": "кнопка"
   },
   {
@@ -20,7 +20,7 @@
     "pair": "кнопка в фокусе"
   },
   {
-    "contrast": 15.14,
+    "contrast": 16.41,
     "pair": "поле ввода"
   },
   {
@@ -28,31 +28,31 @@
     "pair": "выбранный элемент"
   },
   {
-    "contrast": 7.41,
+    "contrast": 7.02,
     "pair": "вторичный текст"
   },
   {
-    "contrast": 10.78,
+    "contrast": 10.21,
     "pair": "предупреждение"
   },
   {
-    "contrast": 6.73,
+    "contrast": 6.37,
     "pair": "ошибка"
   },
   {
-    "contrast": 8.18,
+    "contrast": 7.74,
     "pair": "готово"
   },
   {
-    "contrast": 6.81,
-    "pair": "строка состояния"
+    "contrast": 5.62,
+    "pair": "активный инструмент"
   },
   {
-    "contrast": 15.59,
+    "contrast": 12.73,
     "pair": "лента"
   },
   {
-    "contrast": 7.9,
+    "contrast": 7.48,
     "pair": "ссылка"
   }
 ]
