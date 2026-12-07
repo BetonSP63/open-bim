@@ -4,7 +4,7 @@
 //! steps back. Letters are Russian; the Latin key at the same place on the
 //! ЙЦУКЕН layout works too, so the layout does not matter.
 use super::ribbon::{Item, RibbonTab, groups};
-use super::{Mode, Request, Workbench};
+use super::{Request, Workbench};
 use eframe::egui;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -141,10 +141,7 @@ impl Workbench {
                         .into_iter()
                         .find(|t| tab_tip(*t).is_some_and(|tip| matches(tip, c)))
                     {
-                        self.ribbon_tab = tab;
-                        if tab != RibbonTab::Drawings {
-                            self.mode = Mode::Model;
-                        }
+                        self.select_ribbon_tab(tab);
                         self.keytips = KeyTips::Buttons;
                         self.message(format!("{}: буква команды (Esc — назад)", tab.title()));
                     }

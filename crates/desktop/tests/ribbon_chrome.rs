@@ -272,17 +272,79 @@ fn quick_launch_runs_the_first_match_on_enter() {
             .filter(|n| n.3.x > 900.)
             .collect::<Vec<_>>()
     );
-    let enter = |pressed| egui::Event::Key {
-        key: egui::Key::Enter,
+    let key = |key, pressed| egui::Event::Key {
+        key,
         physical_key: None,
         pressed,
         repeat: false,
         modifiers: Default::default(),
     };
-    frame(&ctx, &mut b, [1280., 800.], vec![enter(true), enter(false)]);
+    let press = |code| vec![key(code, true), key(code, false)];
+    let results = open_bim_desktop::ui::commands::search("балка");
+    let second = open_bim_desktop::ui::commands::caption(results[1]);
+    let out = frame(&ctx, &mut b, [1280., 800.], press(egui::Key::ArrowDown)).0;
+    assert!(
+        out.platform_output
+            .accesskit_update
+            .unwrap()
+            .nodes
+            .iter()
+            .any(|(_, node)| {
+                node.label() == Some(second.as_str())
+                    && node.toggled() == Some(egui::accesskit::Toggled::True)
+            }),
+        "Down selects the next command"
+    );
+    frame(&ctx, &mut b, [1280., 800.], press(egui::Key::ArrowUp));
+    frame(&ctx, &mut b, [1280., 800.], press(egui::Key::Enter));
     assert_eq!(b.engine.tool, Some(open_bim_desktop::tools::ToolKind::Beam));
     assert!(b.quick_launch.is_empty());
     assert!(b.prompt().contains("начальную точку"), "{}", b.prompt());
+    frame(&ctx, &mut b, [1280., 800.], click(field.3));
+    frame(
+        &ctx,
+        &mut b,
+        [1280., 800.],
+        vec![egui::Event::Text("колонна".into())],
+    );
+    frame(&ctx, &mut b, [1280., 800.], press(egui::Key::Escape));
+    assert!(b.quick_launch.is_empty());
+    assert_eq!(b.engine.tool, Some(open_bim_desktop::tools::ToolKind::Beam));
+}
+
+#[test]
+fn compact_tabs_keep_file_menu_and_tab_names_available() {
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    theme::apply(&ctx);
+    let mut b = bench();
+    let size = [800., 480.];
+    for _ in 0..3 {
+        frame(&ctx, &mut b, size, vec![]);
+    }
+    let out = frame(&ctx, &mut b, size, vec![]).0;
+    let controls = nodes(&out);
+    let tab_button = |label: &str| {
+        controls
+            .iter()
+            .find(|(role, name, enabled, position)| {
+                *role == Role::Button && name == label && *enabled && position.y < 60.
+            })
+            .map(|(_, _, _, position)| *position)
+            .unwrap_or_else(|| panic!("Missing tab row button: {label}"))
+    };
+    for tab in RibbonTab::ALL {
+        let position = tab_button(tab.title());
+        assert!((0. ..size[0]).contains(&position.x), "{tab:?} is offscreen");
+    }
+    let file = tab_button("Файл");
+    frame(&ctx, &mut b, size, click(file));
+    let out = frame(&ctx, &mut b, size, vec![]).0;
+    let open =
+        open_bim_desktop::ui::commands::caption(open_bim_desktop::ui::commands::Cmd::OpenProject);
+    assert!(nodes(&out).iter().any(|(role, name, enabled, position)| {
+        *role == Role::Button && name == &open && *enabled && position.y < 150.
+    }));
 }
 
 #[test]

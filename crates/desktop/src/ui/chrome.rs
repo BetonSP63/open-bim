@@ -1,7 +1,7 @@
 //! Window chrome: title row with quick access and quick launch,
 //! side pane strip with panels (the ribbon is in `ribbon.rs`), two bottom
 //! toolbars (work plane, model search, snap and selection switches) and the
-//! blue status bar with the current prompt.
+//! status bar with the current prompt.
 use super::icons::{self, Icon};
 use super::{Cmd, FocusArea, Mode, Request, Workbench, commands, theme};
 use crate::interaction::snap::SnapKind;
@@ -488,13 +488,13 @@ impl Workbench {
         egui::Panel::top("title").show(ui, |ui| {
             ui.horizontal(|ui| {
                 let (badge, _) = ui.allocate_exact_size(egui::vec2(22., 22.), egui::Sense::hover());
-                ui.painter().rect_filled(badge, 3., theme::STATUS_BG);
-                ui.painter().text(
-                    badge.center(),
-                    egui::Align2::CENTER_CENTER,
-                    "OB",
-                    egui::FontId::proportional(11.),
+                ui.painter().rect_filled(badge, 6., theme::BRAND);
+                icons::paint(
+                    ui.painter(),
+                    badge.shrink(3.),
+                    Icon::Layers,
                     egui::Color32::WHITE,
+                    true,
                 );
                 for (cmd, icon) in [
                     (Cmd::SaveProject, Icon::Save),
@@ -531,8 +531,11 @@ impl Workbench {
                     super::platform::document_name(&self.tools.path),
                     self.view_title
                 );
-                ui.add_sized([document_width, 22.], egui::Label::new(document).truncate())
-                    .on_hover_text(&self.tools.path);
+                ui.add_sized(
+                    [document_width, 22.],
+                    egui::Label::new(egui::RichText::new(document).strong()).truncate(),
+                )
+                .on_hover_text(&self.tools.path);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if icons::button(
                         ui,
@@ -548,54 +551,118 @@ impl Workbench {
                     {
                         self.run(Cmd::Help, requests);
                     }
-                    let edit = ui.add(
-                        egui::TextEdit::singleline(&mut self.quick_launch)
-                            .id(egui::Id::new("quick launch"))
-                            .hint_text("Быстрый запуск")
-                            .desired_width(200.),
-                    );
-                    edit.widget_info(|| {
-                        egui::WidgetInfo::labeled(
-                            egui::WidgetType::TextEdit,
-                            true,
-                            "Быстрый запуск",
-                        )
-                    });
-                    let results = if self.quick_launch.trim().is_empty() {
-                        Vec::new()
-                    } else {
-                        commands::search(&self.quick_launch)
-                    };
-                    if edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
-                        if let Some(cmd) = results.first().copied() {
-                            self.quick_launch.clear();
-                            self.run(cmd, requests);
-                        }
-                    } else if edit.has_focus() && !results.is_empty() {
-                        let mut chosen = None;
-                        egui::Area::new(egui::Id::new("quick launch results"))
-                            .fixed_pos(edit.rect.left_bottom() + egui::vec2(0., 2.))
-                            .order(egui::Order::Foreground)
-                            .show(ui.ctx(), |ui| {
-                                egui::Frame::popup(ui.style()).show(ui, |ui| {
-                                    for cmd in results.iter().take(8) {
-                                        if ui
-                                            .selectable_label(false, commands::caption(*cmd))
-                                            .clicked()
-                                        {
-                                            chosen = Some(*cmd);
-                                        }
-                                    }
-                                });
-                            });
-                        if let Some(cmd) = chosen {
-                            self.quick_launch.clear();
-                            self.run(cmd, requests);
-                        }
-                    }
+                    self.command_search(ui, requests);
                 });
             });
         });
+    }
+
+    pub(super) fn dismiss_command_search(&mut self, ctx: &egui::Context) {
+        let field_id = egui::Id::new("quick launch");
+        if ctx.memory(|memory| memory.has_focus(field_id))
+            && ctx.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
+        {
+            self.quick_launch.clear();
+            ctx.data_mut(|d| d.remove::<usize>(field_id.with("selected result")));
+            ctx.memory_mut(|memory| memory.surrender_focus(field_id));
+        }
+    }
+
+    fn command_search(&mut self, ui: &mut egui::Ui, requests: &mut Vec<Request>) {
+        let field_id = egui::Id::new("quick launch");
+        let row_id = field_id.with("selected result");
+        let results_id = field_id.with("results");
+        let had_focus = ui.memory(|memory| memory.has_focus(field_id));
+        let (up, down) = if had_focus {
+            ui.input_mut(|input| {
+                (
+                    input.consume_key(egui::Modifiers::NONE, egui::Key::ArrowUp),
+                    input.consume_key(egui::Modifiers::NONE, egui::Key::ArrowDown),
+                )
+            })
+        } else {
+            (false, false)
+        };
+        let edit = ui.add(
+            egui::TextEdit::singleline(&mut self.quick_launch)
+                .id(field_id)
+                .event_filter(egui::EventFilter {
+                    horizontal_arrows: true,
+                    vertical_arrows: true,
+                    escape: true,
+                    ..Default::default()
+                })
+                .hint_text("Поиск команд")
+                .desired_width(200.),
+        );
+        let (search, _) = ui.allocate_exact_size(egui::vec2(16., 16.), egui::Sense::hover());
+        icons::paint(
+            ui.painter(),
+            search,
+            Icon::Search,
+            ui.visuals().weak_text_color(),
+            true,
+        );
+        edit.widget_info(|| {
+            egui::WidgetInfo::labeled(egui::WidgetType::TextEdit, true, "Быстрый запуск")
+        });
+        let enter = edit.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
+        // The text field can lose focus when a result receives a mouse click.
+        let pointer_over_results =
+            ui.input(|input| input.pointer.interact_pos())
+                .is_some_and(|position| {
+                    ui.ctx().layer_id_at(position)
+                        == Some(egui::LayerId::new(egui::Order::Foreground, results_id))
+                });
+        let show_results = edit.has_focus() || pointer_over_results;
+        if (!show_results && !enter) || self.quick_launch.trim().is_empty() {
+            ui.data_mut(|d| d.remove::<usize>(row_id));
+            return;
+        }
+        let mut results = commands::search(&self.quick_launch);
+        results.truncate(8);
+        let mut row = if edit.changed() {
+            0
+        } else {
+            ui.data(|d| d.get_temp::<usize>(row_id)).unwrap_or_default()
+        };
+        row = (row + usize::from(down))
+            .saturating_sub(usize::from(up))
+            .min(results.len().saturating_sub(1));
+        ui.data_mut(|d| d.insert_temp(row_id, row));
+
+        let mut chosen = if enter {
+            results.get(row).copied()
+        } else {
+            None
+        };
+        if show_results {
+            egui::Area::new(results_id)
+                .fixed_pos(edit.rect.left_bottom() + egui::vec2(0., 4.))
+                .order(egui::Order::Foreground)
+                .show(ui.ctx(), |ui| {
+                    egui::Frame::popup(ui.style()).show(ui, |ui| {
+                        ui.set_min_width(edit.rect.width());
+                        if results.is_empty() {
+                            ui.weak("Команды не найдены");
+                        }
+                        for (index, cmd) in results.into_iter().enumerate() {
+                            if ui
+                                .selectable_label(index == row, commands::caption(cmd))
+                                .clicked()
+                            {
+                                chosen = Some(cmd);
+                            }
+                        }
+                    });
+                });
+        }
+        if let Some(cmd) = chosen {
+            self.quick_launch.clear();
+            edit.surrender_focus();
+            ui.data_mut(|d| d.remove::<usize>(row_id));
+            self.run(cmd, requests);
+        }
     }
 
     /// Undo history: the steps newest first, then the undone ones; a pick
@@ -657,31 +724,35 @@ impl Workbench {
         if self.mode != Mode::Model || !self.in_command() {
             return;
         }
-        egui::Panel::top("command guidance").show(ui, |ui| {
-            ui.horizontal_wrapped(|ui| {
-                ui.strong("Активная команда");
-                if ui
-                    .button(super::commands::caption(Cmd::CancelTool))
-                    .clicked()
-                {
-                    self.run(Cmd::CancelTool, requests);
+        egui::Panel::top("command guidance")
+            .frame(egui::Frame::side_top_panel(ui.style()).fill(theme::selected_fill(ui.visuals())))
+            .show(ui, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.colored_label(
+                        theme::accent(ui.visuals()),
+                        egui::RichText::new(self.prompt()).strong(),
+                    );
+                    if ui
+                        .button(super::commands::caption(Cmd::CancelTool))
+                        .clicked()
+                    {
+                        self.run(Cmd::CancelTool, requests);
+                    }
+                });
+                // Cancellation can end the command in this frame.
+                if !self.in_command() {
+                    return;
+                }
+                if self.picking() {
+                    ui.label(
+                        "Точка: щёлкните в модели или начните вводить координаты. Размеры — в мм.",
+                    );
+                    ui.label(self.point_context());
+                    if let Some(error) = &self.engine.error {
+                        ui.colored_label(ui.visuals().error_fg_color, error);
+                    }
                 }
             });
-            // Cancellation can end the command in this frame.
-            if !self.in_command() {
-                return;
-            }
-            ui.label(self.prompt());
-            if self.picking() {
-                ui.label(
-                    "Точка: щёлкните в модели или начните вводить координаты. Размеры — в мм.",
-                );
-                ui.label(self.point_context());
-                if let Some(error) = &self.engine.error {
-                    ui.colored_label(ui.visuals().error_fg_color, error);
-                }
-            }
-        });
     }
 
     /// Read-only feedback: never changes the plane, picks or snap settings.
@@ -706,10 +777,10 @@ impl Workbench {
 
     fn status_bar(&mut self, ui: &mut egui::Ui) {
         egui::Panel::bottom("status")
-            .frame(egui::Frame::side_top_panel(ui.style()).fill(theme::STATUS_BG))
+            .frame(egui::Frame::side_top_panel(ui.style()).fill(theme::ribbon_bg(ui.visuals())))
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    let white = |t: String| egui::RichText::new(t).color(theme::STATUS_TEXT);
+                    let secondary = |text: String| egui::RichText::new(text).weak();
                     let prompt = self.prompt();
                     let text =
                         if let Some(error) = self.engine.error.clone().filter(|_| self.picking()) {
@@ -726,7 +797,7 @@ impl Workbench {
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         // Graphics and model size only on hover, as the reference
                         // status bar shows just the selection.
-                        ui.label(white(format!(
+                        ui.label(secondary(format!(
                             "{} объектов и {} ручек выбрано",
                             self.editor.selected.len(),
                             self.editor.selected_handles().len()
@@ -739,34 +810,47 @@ impl Workbench {
                         ));
 
                         if let Some(status) = self.sharing.status() {
-                            ui.label(white(status));
+                            ui.label(secondary(status));
                         }
                         if let Some(at) = self.tools.autosave.last_snapshot {
                             let minutes = at.elapsed().as_secs() / 60;
-                            ui.label(white(if minutes == 0 {
+                            ui.label(secondary(if minutes == 0 {
                                 "Автосохранено только что".to_string()
                             } else {
                                 format!("Автосохранено {minutes} мин назад")
                             }));
                         }
                         if let Some(hint) = &self.shortcut_hint {
-                            ui.label(egui::RichText::new(hint).color(theme::STATUS_TEXT).weak());
+                            ui.label(egui::RichText::new(hint).weak());
                         }
                         if let Some(kind) = self.last_snap.filter(|_| self.picking()) {
-                            ui.label(white(kind.label().to_string()));
+                            ui.label(secondary(kind.label().to_string()));
                         }
                         if let Some(kind) = self.snap_override.filter(|_| self.picking()) {
-                            ui.label(white(format!("Только: {}", kind.label().to_lowercase())));
+                            ui.label(secondary(format!(
+                                "Только: {}",
+                                kind.label().to_lowercase()
+                            )));
                         }
                         if let Some(locks) = self.locks.describe().filter(|_| self.picking()) {
-                            ui.label(white(locks));
+                            ui.label(secondary(locks));
                         }
                         // The prompt takes the remaining width and is cut, never
                         // overlapping the counters on the right.
                         ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                             let prompt = self.prompt();
-                            ui.add(egui::Label::new(white(text.clone())).truncate())
-                                .on_hover_text(format!("{text}\n{prompt}"));
+                            let prompt_color = if self.engine.error.is_some() && self.picking() {
+                                ui.visuals().error_fg_color
+                            } else if self.in_command() {
+                                theme::accent(ui.visuals())
+                            } else {
+                                ui.visuals().text_color()
+                            };
+                            ui.add(
+                                egui::Label::new(egui::RichText::new(&text).color(prompt_color))
+                                    .truncate(),
+                            )
+                            .on_hover_text(format!("{text}\n{prompt}"));
                         });
                     });
                 });
@@ -1128,7 +1212,7 @@ impl Workbench {
                                     Cmd::PanelConnections,
                                 ),
                                 (SidePanel::Clash, Icon::Clash, Cmd::PanelClash),
-                                (SidePanel::Tree, Icon::Grid, Cmd::PanelModelTree),
+                                (SidePanel::Tree, Icon::Layers, Cmd::PanelModelTree),
                                 (SidePanel::Views, Icon::View3d, Cmd::PanelViews),
                             ] {
                                 let open =
@@ -1196,6 +1280,7 @@ impl Workbench {
             .default_size(330.0)
             .min_size(280.)
             .max_size(max_width)
+            .frame(egui::Frame::side_top_panel(ui.style()).fill(ui.visuals().window_fill))
             .show(ui, |ui| {
                 egui::ScrollArea::vertical()
                     .auto_shrink([false, true])
