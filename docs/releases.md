@@ -1,5 +1,11 @@
 # Releases
 
+## 0.2.23 — development
+
+Not a packaged GitHub Release. F11 разворачивает рабочую область на весь экран;
+в полноэкранном 3D-виде доступны «Команды», «Свойства» и «Привязки», при выходе
+возвращается прежняя компоновка панелей (#136).
+
 ## 0.2.22 — development
 
 Not a packaged GitHub Release. Windows CI проверяет SHA-256 переносимого ZIP,
