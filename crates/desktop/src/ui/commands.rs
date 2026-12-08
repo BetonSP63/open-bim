@@ -153,6 +153,7 @@ pub enum Cmd {
     ToggleSection,
     ToggleWorkArea,
     ToggleTheme,
+    ToggleExpandedWorkspace,
     WorkPlaneThreePoints,
     WorkPlaneReset,
     EditProperty,
@@ -1240,6 +1241,13 @@ pub const ALL: &[Spec] = &[
         keywords: "снимок экрана картинка png изображение",
     },
     Spec {
+        cmd: Cmd::ToggleExpandedWorkspace,
+        label: "Развернуть рабочую область",
+        category: "Вид",
+        shortcut: s(NONE, Key::F11),
+        keywords: "полноэкранный режим скрыть панели вернуть панели",
+    },
+    Spec {
         cmd: Cmd::ToggleTheme,
         label: "Светлая / тёмная тема",
         category: "Вид",
@@ -2032,7 +2040,7 @@ pub fn pressed(ctx: &eframe::egui::Context) -> Vec<Cmd> {
         let plain = sc.modifiers.is_none()
             && !matches!(
                 sc.logical_key,
-                Key::F1 | Key::F2 | Key::F3 | Key::F4 | Key::F6 | Key::Escape
+                Key::F1 | Key::F2 | Key::F3 | Key::F4 | Key::F6 | Key::F11 | Key::Escape
             );
         if typing && plain {
             continue;

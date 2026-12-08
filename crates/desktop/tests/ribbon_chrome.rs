@@ -313,6 +313,98 @@ fn quick_launch_runs_the_first_match_on_enter() {
 }
 
 #[test]
+fn expanded_workspace_gives_model_more_room_and_restores_panels() {
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    theme::apply(&ctx);
+    let mut b = bench();
+    let side = b.side_panel;
+    let selected = b.editor.selected.clone();
+    let size = [1024., 640.];
+    let measure = |b: &mut Workbench| {
+        let mut rect = egui::Rect::NOTHING;
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(size[0], size[1]),
+                )),
+                ..Default::default()
+            },
+            |ui| {
+                b.panels(ui);
+                egui::CentralPanel::default().show(ui, |ui| {
+                    rect = ui.max_rect();
+                });
+            },
+        );
+        output.textures_delta.clear();
+        rect
+    };
+    for _ in 0..3 {
+        measure(&mut b);
+    }
+    let normal = measure(&mut b);
+    let events = [true, false].map(|pressed| egui::Event::Key {
+        key: egui::Key::F11,
+        physical_key: None,
+        pressed,
+        repeat: false,
+        modifiers: Default::default(),
+    });
+    let (_, requests) = frame(&ctx, &mut b, size, events.to_vec());
+    assert!(
+        requests
+            .iter()
+            .any(|r| matches!(r, Request::Fullscreen(true)))
+    );
+    let expanded = measure(&mut b);
+    assert!(expanded.width() > normal.width() && expanded.height() > normal.height());
+    assert!(expanded.width() >= size[0] * 0.95 && expanded.height() >= size[1] * 0.9);
+
+    use open_bim_desktop::ui::{FocusArea, commands::Cmd};
+    assert!(b.side_panel.is_none());
+    b.execute(Cmd::CycleFocus);
+    assert_eq!(b.focus_area, FocusArea::Viewport);
+    b.execute(Cmd::PanelProperties);
+    let with_properties = measure(&mut b);
+    assert!(with_properties.width() < expanded.width());
+    assert_eq!(b.editor.selected, selected);
+    b.execute(Cmd::PanelProperties);
+    assert_eq!(measure(&mut b).width(), expanded.width());
+
+    b.execute(Cmd::FocusSearch);
+    let with_search = measure(&mut b);
+    assert!(with_search.height() < expanded.height());
+    assert!(ctx.memory(|memory| memory.has_focus(egui::Id::new("model search"))));
+
+    b.execute(Cmd::ToolBeam);
+    let output = frame(&ctx, &mut b, size, vec![]).0;
+    assert!(b.expanded_workspace);
+    assert!(
+        nodes(&output)
+            .iter()
+            .any(|(_, name, _, _)| name == "Стальная балка")
+    );
+    b.execute(Cmd::CancelTool);
+
+    let output = frame(&ctx, &mut b, size, vec![]).0;
+    let button = nodes(&output)
+        .into_iter()
+        .find(|(role, name, _, _)| *role == Role::Button && name.contains("Вернуть панели"))
+        .expect("visible way to restore panels");
+    let (_, requests) = frame(&ctx, &mut b, size, click(button.3));
+    assert!(
+        requests
+            .iter()
+            .any(|r| matches!(r, Request::Fullscreen(false)))
+    );
+    assert!(!b.expanded_workspace);
+    assert_eq!(b.side_panel, side);
+    assert_eq!(b.editor.selected, selected);
+}
+
+#[test]
 fn compact_tabs_keep_file_menu_and_tab_names_available() {
     let ctx = egui::Context::default();
     ctx.enable_accesskit();

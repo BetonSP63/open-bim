@@ -674,6 +674,9 @@ impl Desktop {
             }
             match request {
                 Request::SaveAs => self.save_as(),
+                Request::Fullscreen(value) => {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(value));
+                }
                 Request::Projection(orthographic) => self.camera.orthographic = orthographic,
                 Request::Zoom(delta) => self.camera.zoom(delta),
                 Request::CenterAt(point) => self.camera.look_at(point),
@@ -1050,7 +1053,11 @@ impl eframe::App for Desktop {
             .selected_viewport()
             .or_else(|| self.bench.editor.selected.first().copied());
         self.bench.bcf_view_state(&mut self.view);
-        egui::CentralPanel::default().show(ui, |ui| {
+        let mut central = egui::CentralPanel::default();
+        if self.bench.expanded_workspace && self.bench.mode == open_bim_desktop::ui::Mode::Model {
+            central = central.frame(egui::Frame::NONE);
+        }
+        central.show(ui, |ui| {
             if self.bench.central(ui) {
                 return;
             }
@@ -1390,24 +1397,7 @@ impl eframe::App for Desktop {
                 selection::Click::Replace
             };
             if response.clicked() {
-                if let Some(screen) = response.interact_pointer_pos()
-                    && let Some(dim) =
-                        self.dimension_at(&projector, [screen.x as f64, screen.y as f64])
-                {
-                    self.axis_edit = Some(AxisEdit {
-                        along: dim.along,
-                        text: format!("{:.0}", dim.distance_mm),
-                        at: [
-                            (projector.screen(dim.from).unwrap_or([0.; 2])[0]
-                                + projector.screen(dim.to).unwrap_or([0.; 2])[0])
-                                / 2.0,
-                            (projector.screen(dim.from).unwrap_or([0.; 2])[1]
-                                + projector.screen(dim.to).unwrap_or([0.; 2])[1])
-                                / 2.0,
-                        ],
-                        point: dim.from,
-                    });
-                } else if self.bench.picks_objects() {
+                if self.bench.picks_objects() {
                     let id = hover.and_then(|ray| self.scene.pick(ray, &self.view));
                     if let Some(r) = self.bench.pick_object(id) {
                         self.pending.push(r);
@@ -1424,6 +1414,23 @@ impl eframe::App for Desktop {
                             self.pending.push(r);
                         }
                     }
+                } else if let Some(screen) = response.interact_pointer_pos()
+                    && let Some(dim) =
+                        self.dimension_at(&projector, [screen.x as f64, screen.y as f64])
+                {
+                    self.axis_edit = Some(AxisEdit {
+                        along: dim.along,
+                        text: format!("{:.0}", dim.distance_mm),
+                        at: [
+                            (projector.screen(dim.from).unwrap_or([0.; 2])[0]
+                                + projector.screen(dim.to).unwrap_or([0.; 2])[0])
+                                / 2.0,
+                            (projector.screen(dim.from).unwrap_or([0.; 2])[1]
+                                + projector.screen(dim.to).unwrap_or([0.; 2])[1])
+                                / 2.0,
+                        ],
+                        point: dim.from,
+                    });
                 } else if let Some(view) = response
                     .interact_pointer_pos()
                     .and_then(|p| gizmo_axis_at(&self.camera, rect, p))

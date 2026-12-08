@@ -474,6 +474,49 @@ impl Workbench {
             theme::set_theme(ui.ctx(), self.light_theme);
             self.theme_applied = Some(self.light_theme);
         }
+        if self.expanded_workspace {
+            egui::Panel::top("expanded workspace").show(ui, |ui| {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.button("Вернуть панели · F11").clicked() {
+                        self.run(Cmd::ToggleExpandedWorkspace, requests);
+                    }
+                    if ui
+                        .selectable_label(self.expanded_snap_toolbar, "Привязки")
+                        .on_hover_text("Привязки, рабочая плоскость и поиск в модели")
+                        .clicked()
+                    {
+                        self.expanded_snap_toolbar = !self.expanded_snap_toolbar;
+                    }
+                    if ui
+                        .selectable_label(
+                            self.mode == Mode::Model
+                                && self.side_panel == Some(SidePanel::Properties),
+                            "Свойства",
+                        )
+                        .clicked()
+                    {
+                        self.run(Cmd::PanelProperties, requests);
+                    }
+                    if ui
+                        .button("Команды")
+                        .on_hover_text(tooltip(Cmd::Palette))
+                        .clicked()
+                    {
+                        self.run(Cmd::Palette, requests);
+                    }
+                });
+            });
+            self.command_guidance(ui, requests);
+            if self.expanded_snap_toolbar {
+                self.status_bar(ui);
+                self.snap_toolbar(ui, requests);
+            }
+            if self.side_panel.is_some() || self.mode != Mode::Model {
+                self.side(ui, requests);
+            }
+            self.contextual_toolbar(ui.ctx(), requests);
+            return;
+        }
         self.title_row(ui, requests);
         self.ribbon(ui, requests);
         self.command_guidance(ui, requests);
@@ -524,7 +567,7 @@ impl Workbench {
                 self.history_button(ui, requests);
                 // Reserve a bounded document area instead of painting a full
                 // path across the quick access buttons and command search.
-                let document_width = (ui.available_width() - 280.).max(40.);
+                let document_width = (ui.available_width() - 310.).max(40.);
                 let document = format!(
                     "{}{} · {}",
                     if self.modified() { "* " } else { "" },
@@ -550,6 +593,20 @@ impl Workbench {
                     .clicked()
                     {
                         self.run(Cmd::Help, requests);
+                    }
+                    if icons::button(
+                        ui,
+                        Icon::WorkArea,
+                        18.,
+                        None,
+                        commands::spec(Cmd::ToggleExpandedWorkspace).label,
+                        &tooltip(Cmd::ToggleExpandedWorkspace),
+                        true,
+                        false,
+                    )
+                    .clicked()
+                    {
+                        self.run(Cmd::ToggleExpandedWorkspace, requests);
                     }
                     self.command_search(ui, requests);
                 });
