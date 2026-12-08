@@ -234,6 +234,8 @@ pub struct Workbench {
     /// Light or dark theme; applied on the next frame.
     pub light_theme: bool,
     pub expanded_workspace: bool,
+    expanded_previous_panel: Option<chrome::SidePanel>,
+    expanded_snap_toolbar: bool,
     pub theme_applied: Option<bool>,
     pub quick_launch: String,
     pub search: String,
@@ -436,6 +438,8 @@ impl Workbench {
             fewer_properties: false,
             light_theme: true,
             expanded_workspace: false,
+            expanded_previous_panel: None,
+            expanded_snap_toolbar: false,
             work_area: true,
             detail: Default::default(),
             components: Default::default(),
@@ -1697,7 +1701,18 @@ impl Workbench {
                 }
             }
             Cmd::CycleFocus => {
-                self.focus_area = self.focus_area.next();
+                self.focus_area = if self.expanded_workspace {
+                    let pane = self.side_panel.is_some() || self.mode != Mode::Model;
+                    match self.focus_area {
+                        FocusArea::Viewport if pane => FocusArea::SidePane,
+                        FocusArea::Viewport | FocusArea::SidePane if self.expanded_snap_toolbar => {
+                            FocusArea::Toolbar
+                        }
+                        _ => FocusArea::Viewport,
+                    }
+                } else {
+                    self.focus_area.next()
+                };
                 self.focus_target = Some(self.focus_area);
                 self.message(format!("Фокус: {}", self.focus_area.label()));
             }
@@ -1721,6 +1736,9 @@ impl Workbench {
                 self.new_component(&base);
             }
             Cmd::FocusSearch => {
+                if self.expanded_workspace {
+                    self.expanded_snap_toolbar = true;
+                }
                 self.focus_area = FocusArea::Search;
                 self.focus_target = Some(FocusArea::Search);
                 self.message(format!("Фокус: {}", FocusArea::Search.label()));
@@ -1774,7 +1792,14 @@ impl Workbench {
             }
             Cmd::ToggleExpandedWorkspace => {
                 self.expanded_workspace = !self.expanded_workspace;
-                self.focus_target = None;
+                if self.expanded_workspace {
+                    self.expanded_previous_panel = self.side_panel.take();
+                } else {
+                    self.side_panel = self.expanded_previous_panel.take();
+                    self.expanded_snap_toolbar = false;
+                }
+                self.focus_area = FocusArea::Viewport;
+                self.focus_target = Some(FocusArea::Viewport);
                 return Some(Request::Fullscreen(self.expanded_workspace));
             }
             Cmd::ToggleTheme => {

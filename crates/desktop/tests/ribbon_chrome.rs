@@ -362,6 +362,32 @@ fn expanded_workspace_gives_model_more_room_and_restores_panels() {
     assert!(expanded.width() > normal.width() && expanded.height() > normal.height());
     assert!(expanded.width() >= size[0] * 0.95 && expanded.height() >= size[1] * 0.9);
 
+    use open_bim_desktop::ui::{FocusArea, commands::Cmd};
+    assert!(b.side_panel.is_none());
+    b.execute(Cmd::CycleFocus);
+    assert_eq!(b.focus_area, FocusArea::Viewport);
+    b.execute(Cmd::PanelProperties);
+    let with_properties = measure(&mut b);
+    assert!(with_properties.width() < expanded.width());
+    assert_eq!(b.editor.selected, selected);
+    b.execute(Cmd::PanelProperties);
+    assert_eq!(measure(&mut b).width(), expanded.width());
+
+    b.execute(Cmd::FocusSearch);
+    let with_search = measure(&mut b);
+    assert!(with_search.height() < expanded.height());
+    assert!(ctx.memory(|memory| memory.has_focus(egui::Id::new("model search"))));
+
+    b.execute(Cmd::ToolBeam);
+    let output = frame(&ctx, &mut b, size, vec![]).0;
+    assert!(b.expanded_workspace);
+    assert!(
+        nodes(&output)
+            .iter()
+            .any(|(_, name, _, _)| name == "Стальная балка")
+    );
+    b.execute(Cmd::CancelTool);
+
     let output = frame(&ctx, &mut b, size, vec![]).0;
     let button = nodes(&output)
         .into_iter()

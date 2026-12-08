@@ -39,7 +39,9 @@ the model without cancelling a tool already in progress.
 
 F11 expands the workspace to full screen. In the 3D model it hides the
 ribbon and side and bottom controls, while keeping the active command prompt
-visible. F11 or «Вернуть панели» restores the previous panel layout.
+visible. «Команды» opens the command palette. «Свойства» and «Привязки»
+open their panes for the current task. Starting a modeling tool also opens
+its properties. F11 or «Вернуть панели» restores the previous panel layout.
 
 Windows-specific controls and first-launch behaviour are documented in
 `docs/windows-interface.md`: native file dialogs, Ctrl shortcuts without CAD

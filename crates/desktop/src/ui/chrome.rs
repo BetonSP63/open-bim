@@ -480,12 +480,41 @@ impl Workbench {
                     if ui.button("Вернуть панели · F11").clicked() {
                         self.run(Cmd::ToggleExpandedWorkspace, requests);
                     }
+                    if ui
+                        .selectable_label(self.expanded_snap_toolbar, "Привязки")
+                        .on_hover_text("Привязки, рабочая плоскость и поиск в модели")
+                        .clicked()
+                    {
+                        self.expanded_snap_toolbar = !self.expanded_snap_toolbar;
+                    }
+                    if ui
+                        .selectable_label(
+                            self.mode == Mode::Model
+                                && self.side_panel == Some(SidePanel::Properties),
+                            "Свойства",
+                        )
+                        .clicked()
+                    {
+                        self.run(Cmd::PanelProperties, requests);
+                    }
+                    if ui
+                        .button("Команды")
+                        .on_hover_text(tooltip(Cmd::Palette))
+                        .clicked()
+                    {
+                        self.run(Cmd::Palette, requests);
+                    }
                 });
             });
             self.command_guidance(ui, requests);
-            if self.mode != Mode::Model {
+            if self.expanded_snap_toolbar {
+                self.status_bar(ui);
+                self.snap_toolbar(ui, requests);
+            }
+            if self.side_panel.is_some() || self.mode != Mode::Model {
                 self.side(ui, requests);
             }
+            self.contextual_toolbar(ui.ctx(), requests);
             return;
         }
         self.title_row(ui, requests);
