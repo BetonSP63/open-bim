@@ -1,5 +1,5 @@
 name: CI
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
@@ -56,10 +56,13 @@ jobs:
         run: pwsh -File scripts/test-windows-package.ps1
       - name: Build Windows package
         run: pwsh -File scripts/package-windows.ps1
+      - name: Smoke-test the extracted Windows package
+        run: pwsh -File scripts/test-windows-portable.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: open-bim-windows-x86_64
           path: |
             dist/*.zip
             dist/*.sha256
+          if-no-files-found: error
           retention-days: 14

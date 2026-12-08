@@ -1,5 +1,11 @@
 # Releases
 
+## 0.2.22 — development
+
+Not a packaged GitHub Release. Windows CI проверяет SHA-256 переносимого ZIP,
+распаковывает его и запускает утилиту выпуска на комплектном примере (#134).
+CI можно запустить вручную (`workflow_dispatch`).
+
 ## 0.2.21 — development
 
 Не оформленный GitHub Release. Решение владельца от 8 декабря 2026 года:
