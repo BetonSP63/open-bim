@@ -95,7 +95,7 @@ impl AnalysisUi {
             if s.trim().is_empty() {
                 Ok(0.)
             } else {
-                crate::tools::number(s)
+                crate::tools::number(&s.replace(',', "."))
             }
         };
         let value = [
@@ -103,7 +103,8 @@ impl AnalysisUi {
             num(&self.value[1])?,
             num(&self.value[2])?,
         ];
-        if value == [0.; 3] {
+        if value == [0.; 3] && !(matches!(self.form, LoadForm::Line) && num(&self.value_end)? != 0.)
+        {
             return Err("Задайте величину нагрузки".into());
         }
         Ok(match (self.form, points) {
@@ -116,8 +117,7 @@ impl AnalysisUi {
                     value
                 } else {
                     let z = num(&self.value_end)?;
-                    let k = if value[2] != 0. { z / value[2] } else { 1. };
-                    [value[0] * k, value[1] * k, z]
+                    [value[0], value[1], z]
                 };
                 LoadShape::Line {
                     a: *a,
@@ -200,6 +200,7 @@ impl Workbench {
             .iter()
             .any(|m| m.number == model.number);
         let built = open_bim_analysis::build(&project, &model);
+        let mut dxf = false;
         let mut open = true;
         let (mut add, mut remove, mut save, mut export, mut take) =
             (false, false, false, false, false);
@@ -298,7 +299,11 @@ impl Workbench {
                     ui.checkbox(&mut ui_state.node_numbers, "Номера узлов");
                     ui.checkbox(&mut ui_state.bar_numbers, "Номера элементов");
                 });
-                export = ui.button("Экспорт в CSV").clicked();
+                ui.horizontal(|ui| {
+                    export = ui.button("Экспорт в CSV").clicked();
+                    dxf = ui.button("Оси в DXF (мм)…").clicked();
+                });
+                ui.weak("DXF содержит только оси стержней. Сечения, шарниры, связи, пластины и нагрузки не передаются.");
                 if let Some(m) = &ui_state.message {
                     ui.label(m);
                 }
@@ -348,6 +353,37 @@ impl Workbench {
             self.analysis.active = Some(model.number);
             let r = an::put_model(&project, model.clone());
             self.commit_analysis(requests, "Расчётная модель", r);
+        }
+        if dxf {
+            let current = open_bim_analysis::build(&project, &model);
+            match axes_dxf(&current.nodes, current.bars.iter().map(|bar| bar.nodes)) {
+                Err(error) => self.analysis.message = Some(error),
+                Ok(data) => {
+                    if let Some(path) = rfd::FileDialog::new()
+                        .add_filter("DXF", &["dxf"])
+                        .set_file_name("axes-mm.dxf")
+                        .save_file()
+                    {
+                        self.analysis.message = Some(
+                            if !path
+                                .extension()
+                                .is_some_and(|s| s.eq_ignore_ascii_case("dxf"))
+                            {
+                                "Укажите расширение .dxf".into()
+                            } else {
+                                match std::fs::write(&path, data) {
+                                    Ok(()) => format!(
+                                        "Записано осей: {}. {}",
+                                        current.bars.len(),
+                                        path.display()
+                                    ),
+                                    Err(e) => format!("Ошибка записи DXF: {e}"),
+                                }
+                            },
+                        );
+                    }
+                }
+            }
         }
         if export {
             self.analysis.message = Some(match an::export(&project, &model, &self.tools.path) {
@@ -695,5 +731,84 @@ impl Workbench {
             };
             self.commit_analysis(requests, "Свойства детали в расчётах", r);
         }
+    }
+}
+/// ASCII DXF R12. Coordinates stay in project millimetres (R12 is unitless).
+fn axes_dxf(nodes: &[[f64; 3]], bars: impl Iterator<Item = [usize; 2]>) -> Result<String, String> {
+    use std::fmt::Write;
+    let mut seen = std::collections::HashMap::new();
+    let mut data = String::from(
+        "0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n",
+    );
+    for (index, [a, b]) in bars.enumerate() {
+        let n = index + 1;
+        let (Some(start), Some(end)) = (nodes.get(a), nodes.get(b)) else {
+            return Err(format!("Стержень №{n}: отсутствует узел"));
+        };
+        if !start.iter().chain(end).all(|v| v.is_finite()) || start == end {
+            return Err(format!(
+                "Стержень №{n}: неверные координаты или нулевая длина"
+            ));
+        }
+        if let Some(first) = seen.insert((a.min(b), a.max(b)), n) {
+            return Err(format!(
+                "Стержни №{first} и №{n} соединяют одну пару узлов. Проверьте дубли."
+            ));
+        }
+        data.push_str("0\nLINE\n8\n0\n");
+        for (offset, point) in [start, end].into_iter().enumerate() {
+            for (axis, coordinate) in point.iter().enumerate() {
+                let code = 10 * (axis + 1) + offset;
+                writeln!(data, "{code}\n{coordinate}").unwrap();
+            }
+        }
+    }
+    if seen.is_empty() {
+        return Err("В модели нет стержней для DXF".into());
+    }
+    data.push_str("0\nENDSEC\n0\nEOF\n");
+    Ok(data.replace('\n', "\r\n"))
+}
+
+#[cfg(test)]
+mod axis_tests {
+    use super::axes_dxf;
+    #[test]
+    fn exports_3d_and_rejects_invalid_bars() {
+        let nodes = [[0.; 3], [-125.5, 200., 3000.], [0.; 3], [f64::NAN; 3]];
+        let text = axes_dxf(&nodes, [[0, 1]].into_iter()).unwrap();
+        assert!(text.contains("11\r\n-125.5\r\n21\r\n200\r\n31\r\n3000\r\n"));
+        assert!(text.ends_with("0\r\nEOF\r\n"));
+        for b in [[0, 2], [0, 3], [0, 4], [1, 0]] {
+            assert!(axes_dxf(&nodes, [[0, 1], b].into_iter()).is_err());
+        }
+        assert!(axes_dxf(&nodes, std::iter::empty()).is_err());
+    }
+}
+#[cfg(test)]
+mod line_tests {
+    use super::*;
+    #[test]
+    fn end_z_is_independent() {
+        let mut state = AnalysisUi {
+            form: LoadForm::Line,
+            value: ["0".into(), "0".into(), "0".into()],
+            value_end: "-5,0".into(),
+            ..Default::default()
+        };
+        let points = [[0.; 3], [1000., 0., 0.]];
+        for x in [0., 2.] {
+            state.value[0] = x.to_string();
+            let LoadShape::Line { start, end, .. } = state.shape(&points).unwrap() else {
+                panic!()
+            };
+            assert_eq!(start, [x, 0., 0.]);
+            assert_eq!(end, [x, 0., -5.]);
+        }
+        state.value[2] = "-10".into();
+        let LoadShape::Line { end, .. } = state.shape(&points).unwrap() else {
+            panic!()
+        };
+        assert_eq!(end, [2., 0., -5.]);
     }
 }
