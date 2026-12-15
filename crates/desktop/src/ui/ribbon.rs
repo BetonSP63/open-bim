@@ -39,7 +39,7 @@ impl RibbonTab {
             Self::View => "Вид",
             Self::Drawings => "Чертежи и отчёты",
             Self::Manage => "Управление",
-            Self::Analysis => "Расчёт и проектирование",
+            Self::Analysis => "Анализ",
             Self::Formwork => "Опалубка",
         }
     }
@@ -566,6 +566,86 @@ impl Workbench {
         }
     }
 
+    fn design_menu(&mut self, ui: &mut egui::Ui, requests: &mut Vec<Request>) {
+        use Cmd::*;
+        let flows: &[(&str, &[(&str, Cmd)])] = &[
+            (
+                "КМ",
+                &[
+                    ("Оси и уровни", GridDialog),
+                    ("Виды по осям", GridViews),
+                    ("Колонны", ToolColumn),
+                    ("Балки и связи", ToolBeam),
+                    ("Семейства", Families),
+                    ("Узлы", ComponentCatalog),
+                    ("Общий вид", GeneralDrawing),
+                ],
+            ),
+            (
+                "КМД",
+                &[
+                    ("Подогнать торец", FitEnd),
+                    ("Ребро жёсткости", ToolStiffener),
+                    ("Болты", ToolBolt),
+                    ("Сварка", ToolWeld),
+                    ("Создать сборку", AssemblyCreate),
+                    ("Нумерация", NumberAndCheck),
+                    ("Прототипы чертежей", DrawingPrototypes),
+                    ("Сборочный чертёж", AssemblyDrawing),
+                    ("Деталь", PartDrawing),
+                    ("Экспорт NC", ExportNc),
+                ],
+            ),
+            (
+                "КЖ",
+                &[
+                    ("Фундамент", ConcreteFooting),
+                    ("Колонна", ConcreteColumn),
+                    ("Балка", ConcreteBeam),
+                    ("Плита", ConcreteSlab),
+                    ("Проём", ConcreteOpening),
+                    ("Группа стержней", RebarGroup),
+                    ("Хомуты", RebarStirrup),
+                    ("Видимость арматуры", RebarVisibility),
+                    ("Опалубка", FormworkPanels),
+                    ("Ведомость опалубки", FormworkSchedule),
+                    ("Чертёж КЖ", RebarDrawing),
+                    ("Чертёж опалубки", FormworkDrawing),
+                ],
+            ),
+            (
+                "Выпуск",
+                &[
+                    ("Проверка модели", ModelCheck),
+                    ("Коллизии", PanelClash),
+                    ("Общие данные", GeneralData),
+                    ("Диспетчер документов", DocumentManager),
+                    ("Мастер чертежей", DrawingWizard),
+                    ("Обновить чертёж", UpdateDrawing),
+                    ("Отчёты", ModeReports),
+                    ("Выпустить комплект", ReleaseSet),
+                    ("PDF", ExportPdf),
+                    ("DXF", ExportDxf),
+                    ("DWG", ExportDwg),
+                ],
+            ),
+        ];
+        for &(title, items) in flows {
+            ui.menu_button(title, |ui| {
+                for &(label, cmd) in items {
+                    if ui
+                        .add_enabled(!self.busy(), egui::Button::new(label))
+                        .on_hover_text(tooltip(cmd))
+                        .clicked()
+                    {
+                        ui.close();
+                        self.run(cmd, requests);
+                    }
+                }
+            });
+        }
+    }
+
     pub(super) fn ribbon(&mut self, ui: &mut egui::Ui, requests: &mut Vec<Request>) {
         egui::Panel::top("ribbon tabs").show(ui, |ui| {
             ui.horizontal(|ui| {
@@ -578,6 +658,8 @@ impl Workbench {
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 3.;
+                            self.design_menu(ui, requests);
+                            ui.separator();
                             for tab in RibbonTab::ALL {
                                 let available = tab.available();
                                 let selected = self.ribbon_tab == tab;

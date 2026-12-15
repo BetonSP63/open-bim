@@ -25,7 +25,8 @@ pub fn coordinates(text: &str) -> Result<Vec<f64>, String> {
             ),
             None => (1, token),
         };
-        let value = number(value).map_err(|_| format!("Неверное число «{token}»"))?;
+        let value =
+            number(&value.replace(',', ".")).map_err(|_| format!("Неверное число «{token}»"))?;
         if count == 0 {
             return Err(format!("Нулевой множитель «{token}»"));
         }
@@ -39,7 +40,7 @@ pub fn coordinates(text: &str) -> Result<Vec<f64>, String> {
         if value <= 0. {
             return Err(format!("Шаг должен быть положительным: «{token}»"));
         }
-        if values.len() + count > MAX_LINES {
+        if count > MAX_LINES.saturating_sub(values.len()) {
             return Err(format!("Не больше {MAX_LINES} линий"));
         }
         for _ in 0..count {
@@ -61,7 +62,7 @@ pub fn coordinates(text: &str) -> Result<Vec<f64>, String> {
 pub fn elevations(text: &str) -> Result<Vec<f64>, String> {
     let values: Vec<f64> = text
         .split_whitespace()
-        .map(|t| number(t).map_err(|_| format!("Неверная отметка «{t}»")))
+        .map(|t| number(&t.replace(',', ".")).map_err(|_| format!("Неверная отметка «{t}»")))
         .collect::<Result<_, _>>()?;
     if values.is_empty() {
         return Err("Пустая строка отметок".into());
@@ -587,5 +588,18 @@ impl DetailPicker {
         let was = self.tool.is_some();
         *self = Self::default();
         was
+    }
+}
+
+#[cfg(test)]
+mod grid_input_tests {
+    use super::*;
+    #[test]
+    fn spacing_limit_and_decimal_input() {
+        assert!(coordinates(&format!("0 {}*1", usize::MAX)).is_err());
+        assert_eq!(coordinates("0 499*1").unwrap().len(), 500);
+        assert!(coordinates("0 500*1").is_err());
+        assert_eq!(coordinates("0 2*6000,5").unwrap(), [0., 6000.5, 12001.]);
+        assert_eq!(elevations("-150,5 0 3600").unwrap(), [-150.5, 0., 3600.]);
     }
 }
